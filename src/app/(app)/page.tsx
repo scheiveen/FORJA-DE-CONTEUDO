@@ -6,6 +6,9 @@ import { toQueueItem } from "@/lib/queue";
 import { createClient } from "@/lib/supabase/server";
 import { DAY_FILTERS, dayLabel, dayRange, parseDayFilter } from "@/lib/time";
 
+// Aprovar copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
+export const maxDuration = 60;
+
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default function FilaPage({ searchParams }: { searchParams: SP }) {

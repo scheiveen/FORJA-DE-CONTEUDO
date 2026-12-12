@@ -10,6 +10,9 @@ import { toQueueItem } from "@/lib/queue";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, hourLabel, toLocalNaive } from "@/lib/time";
 
+// Aprovar copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
+export const maxDuration = 60;
+
 export default function PecaPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main>

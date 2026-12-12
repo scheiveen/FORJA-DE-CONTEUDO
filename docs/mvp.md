@@ -144,8 +144,16 @@ Pega peças com post no Zernio, previstas há 48h–30 dias e ainda sem métrica
 
 - **Vercel**: qual time/escopo, nome do projeto e domínio (ex.: `forja.4-aii.com`). Depois: env vars da tabela acima, e no Supabase Auth trocar Site URL e incluir `https://<domínio>/**` nos redirects.
 - **Cron**: no plano Hobby só roda 1x/dia (métricas chegam entre 48h e 72h). Para "exatamente 48h" precisa de cron por hora (Pro) ou o Hermes chamar `/api/cron/metricas` de hora em hora.
-- **Mídia do Storage no Zernio**: vai como signed URL de 7 dias. Se o Zernio baixar só na hora de publicar, posts agendados para mais de 7 dias falham. Alternativa: na aprovação, subir o arquivo para o Zernio (`/media/presign`) — confirmar com um teste real.
 - Editar uma peça já agendada não altera o post no Zernio (só avisa). Para mudar: Pedir ajuste (cancela) e aprovar de novo.
 - Retenção do YouTube (`averageViewDuration`) não vem no `/analytics` de lista; hoje fica "—". Instagram usa `igReelsAvgWatchTime`.
 - Conferir no Zernio se as contas seedadas do Rush são as certas.
 - E-mail do link mágico com SMTP padrão do Supabase (limite baixo). SMTP próprio se precisar.
+
+## Mídia no Zernio (Aprovar)
+
+Ao aprovar, cada mídia `storage://` (vídeo, imagens do carrossel e capa) é copiada para o Zernio pelo upload presignado (`POST /media/presign` + `PUT`) e o post usa a `publicUrl` dele (`media.zernio.com`, não expira). URLs `https://` externas vão como estão — se o Hermes já subiu a mídia no Zernio, mande a `publicUrl` direto em `media`/`cover_url` e o Aprovar não copia nada.
+
+- A cópia é no servidor, por streaming (signed URL de 15 min do Storage → `PUT` com `Content-Length`), sem passar pelo navegador nem carregar o vídeo inteiro na memória; se o destino recusar o streaming, tenta de novo com o arquivo inteiro. Arquivos da peça sobem em paralelo.
+- As páginas com o botão Aprovar (`/` e `/pecas/[id]`) têm `maxDuration = 60` (máximo do Hobby). Testado: 40–70 KB em ~3–4 s do Mac; um vídeo de 60 MB entre Supabase e Zernio deve caber, mas se der timeout, suba a mídia para o Zernio no Hermes e mande a URL pronta.
+- O payload é validado antes do upload (horário passado, conta faltando etc. não gastam upload). As URLs geradas ficam no histórico (evento `zernio_media`).
+- Código: `src/lib/zernio-media.ts` (+ `zernio-media.test.ts`), usado em `src/lib/approve.ts`.
