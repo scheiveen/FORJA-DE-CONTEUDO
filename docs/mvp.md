@@ -1,0 +1,151 @@
+# FORJA — MVP: como testar, usuário, env vars, API do Hermes e o que falta
+
+## Estado
+
+- Código em `main` (local, **sem push**). Nada na Vercel.
+- Supabase `zrgwjulhhmkwcioylrdl` (us-west-2) com o schema aplicado (`supabase/migrations/2026121200000{1,2}_*.sql`), espaço **Rush** criado com as contas do Zernio (IG `6b009b666fca2fef697e4fa6`, YT `6b00cd5e79c49175beca1d76` — as mesmas que o Hermes usa hoje; confira em Espaços).
+- Auth: cadastro público **desligado** (`disable_signup`), Site URL `http://localhost:3000`, redirect permitido para `localhost:3000` e `127.0.0.1:3000`.
+- Token do Hermes gerado (valor só no `.env.local` como `FORJA_HERMES_TOKEN`, hash na tabela `api_tokens`). `CRON_SECRET` gerado no `.env.local`. `ZERNIO_API_KEY` vazia.
+
+## 1. Criar o seu usuário (uma vez)
+
+Ninguém criou senha por você. No dashboard do Supabase:
+
+1. **Authentication → Users → Add user → Create new user**.
+2. E-mail `erick@4-aii.com`, uma senha **escolhida por você**, marque **Auto Confirm User** → Create.
+3. Na FORJA, entre com **Entrar com senha**, ou use **Receber link de acesso** (link mágico; abra no mesmo navegador em que pediu).
+
+Outro e-mail não entra: o login recusa, o proxy desloga e a RLS não mostra nada (tabela `allowed_emails`). Para liberar alguém: adicione em `src/lib/allowlist.ts` **e** `insert into allowed_emails`.
+
+> O e-mail do link mágico sai pelo SMTP padrão do Supabase (poucos envios por hora). Para um usuário é suficiente; senha não depende disso.
+
+## 2. Rodar local
+
+```bash
+cd ~/Documents/FORJA-DE-CONTEUDO
+npm install
+npm run dev            # http://localhost:3000
+npm run lint && npm test && npm run build
+```
+
+Roteiro de teste no celular (ou DevTools em 390px):
+
+1. Entre. A **Fila** abre em Hoje. Sem peças: "Nada previsto".
+2. Crie uma peça de teste pela API (curl abaixo) com data de hoje → aparece na Fila com o player/carrossel.
+3. **Aprovar** sem `ZERNIO_API_KEY` → mensagem vermelha "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio." (nada quebra).
+4. **Pedir ajuste** → escreva, Enviar → "Ajuste pedido. A peça voltou para Produção."; aparece em **Ajustes** e em `GET /api/hermes/ajustes`.
+5. **Peças → Nova**: crie com upload de arquivo (vai para o bucket privado como `storage://…`).
+6. **Resultados**: grave métricas com o curl `/metricas` e veja o card.
+7. Com a chave do Zernio no `.env.local`: Aprovar agenda de verdade (use uma peça de teste e apague o post no Zernio depois, ou use Pedir ajuste, que cancela o post).
+
+## 3. Variáveis de ambiente
+
+| Variável | Onde | Para quê |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | app (Vercel) | URL do projeto |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | app (Vercel) | chave pública (`sb_publishable_`) |
+| `SUPABASE_SECRET_KEY` | app (Vercel, servidor) | API do Hermes, cron, signed URLs (`sb_secret_`) |
+| `ZERNIO_API_KEY` | app (Vercel, servidor) | Aprovar → POST /posts; cancelar no Pedir ajuste; cron de métricas. Vazia hoje. |
+| `CRON_SECRET` | app (Vercel) | protege `/api/cron/metricas` (a Vercel manda `Authorization: Bearer $CRON_SECRET`) |
+| `SUPABASE_ACCESS_TOKEN` | só local | Management API (migrations, tipos). Não vai para a Vercel. |
+| `FORJA_HERMES_TOKEN` | só Hermes/local | Bearer da API do Hermes. O app não lê; valida pelo sha256 em `api_tokens`. |
+
+Trocar o token do Hermes: `openssl rand -hex 32` → `insert into api_tokens (name, token_hash) values ('hermes-v2', '<sha256 hex>')` → apagar a linha antiga.
+
+## 4. API do Hermes
+
+Base local `http://localhost:3000`. Todas exigem `Authorization: Bearer $FORJA_HERMES_TOKEN` (401 sem ele). Respostas em JSON; erro = `{"error": "..."}`.
+
+```bash
+set -a; source .env.local; set +a
+B=http://localhost:3000; H="Authorization: Bearer $FORJA_HERMES_TOKEN"; J="Content-Type: application/json"
+```
+
+### Criar ou atualizar peça — `POST /api/hermes/pieces`
+
+Upsert por `id`, ou por `space` + `external_id` (use o slug da peça do Hermes). Na criação, sem `stage`, entra em **Aguardando aprovação** se tiver mídia.
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{
+  "space": "rush",
+  "external_id": "2026-12-14-noticia-astra",
+  "title": "GPT Astra mudou o preço",
+  "format": "reel",
+  "platforms": ["instagram", "youtube"],
+  "mode": "trial",
+  "scheduled_at": "2026-12-14T19:30",
+  "caption": "Legenda...\n\nLink na bio.",
+  "youtube_title": "O preço do GPT Astra mudou",
+  "cover_url": "storage://rush/2026-12-14/abcd1234-capa.jpg",
+  "media": ["https://cdn.exemplo.com/noticia-astra.mp4"]
+}'
+```
+
+Campos: `space` (slug) ou `space_id`; `title`; `format` (`reel|carrossel|short|story`); `platforms` (`instagram`, `youtube`); `mode` (`feed|trial`); `scheduled_at` (hora local do espaço `YYYY-MM-DDTHH:mm` ou ISO com fuso); `caption`; `youtube_title`; `cover_url`; `media` (lista de URLs `https://`/`storage://` ou `{url, type}` com `type` `video|image`, na ordem); `stage`; `notes`; `message` (texto do evento no histórico); `resolve_adjustment` (true = tira da lista de Ajustes).
+
+Reenvio após ajuste (atualiza só o que mandar):
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{"space":"rush","external_id":"2026-12-14-noticia-astra","media":["https://cdn.exemplo.com/noticia-astra-v2.mp4"],"stage":"Aguardando aprovação","resolve_adjustment":true,"message":"v2: gancho mais curto"}'
+```
+
+Se a peça já tem post no Zernio, a resposta traz `warning` (mudanças não alteram o post agendado).
+
+### Subir arquivo para o Storage — `POST /api/hermes/upload-url`
+
+```bash
+R=$(curl -s -H "$H" -H "$J" -X POST $B/api/hermes/upload-url -d '{"filename":"capa.jpg","space":"rush"}')
+curl -s -X PUT -H "Content-Type: image/jpeg" --data-binary @capa.jpg "$(echo $R | python3 -c 'import sys,json;print(json.load(sys.stdin)["upload_url"])')"
+echo $R | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])'   # storage://rush/… → use em media/cover_url
+```
+
+### Listar peças — `GET /api/hermes/pieces`
+
+```bash
+curl -s -H "$H" "$B/api/hermes/pieces?space=rush&from=2026-12-14T00:00:00-03:00&to=2026-12-15T00:00:00-03:00"
+# filtros: space, from, to, stage, external_id
+```
+
+### Ajustes pendentes — `GET /api/hermes/ajustes`
+
+```bash
+curl -s -H "$H" $B/api/hermes/ajustes
+# {"ajustes":[{"id","external_id","title","stage","adjustment_note","adjustment_requested_at","space":{"slug","name"},...}]}
+```
+
+### Marcar publicado — `POST /api/hermes/pieces/:id/publicado`
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/publicado -d '{"published_at":"2026-12-14T22:30:00Z","urls":{"instagram":"https://www.instagram.com/reel/XXXX/"}}'
+```
+
+### Gravar métricas — `POST /api/hermes/pieces/:id/metricas`
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/metricas -d '{"platform":"instagram","views":1235,"reach":1061,"comments":4,"saves":12,"likes":43,"shares":0,"avg_watch_seconds":14.2}'
+# ou {"metrics":[{...instagram},{...youtube}]}
+```
+
+### Cron de métricas — `GET /api/cron/metricas`
+
+```bash
+curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/metricas   # {"checked":N,"saved":M}
+```
+
+Pega peças com post no Zernio, previstas há 48h–30 dias e ainda sem métrica naquela plataforma; busca `GET /analytics?platform=…&fromDate&toDate` (paginado), casa pelo id do post (`latePostId`), grava uma vez, marca **Publicado** e salva o link. Sem `CRON_SECRET` certo → 401; sem `ZERNIO_API_KEY` → 503. `vercel.json` agenda 1x por dia às 12:00 UTC (09h em São Paulo).
+
+## 5. Verificado nesta entrega
+
+- `npm run lint` limpo, `npm test` (vitest) verde, `npm run build` ok.
+- API testada contra o banco real: 401 sem token/token errado, criar, upsert por `external_id`, validação (400), listar, upload assinado + PUT (200), publicado, métricas, ajustes; cron 401 sem segredo e 503 sem chave do Zernio. Dados de teste apagados depois.
+- UI logada validada com preview temporária (Chrome headless, iframe 390px): Fila (Hoje/Semana), Ajustes, Peças, Peça, Nova peça, Resultados, Espaços e Login com `scrollWidth = 390` (sem scroll horizontal). Por CDP a 390×844: swipe do carrossel (1/3 → 2/3), Aprovar sem chave (erro claro), Pedir ajuste (peça foi para Produção, evento gravado). Preview removida antes do commit.
+
+## 6. O que falta / decisões
+
+- **Vercel**: qual time/escopo, nome do projeto e domínio (ex.: `forja.4-aii.com`). Depois: env vars da tabela acima, e no Supabase Auth trocar Site URL e incluir `https://<domínio>/**` nos redirects.
+- **Cron**: no plano Hobby só roda 1x/dia (métricas chegam entre 48h e 72h). Para "exatamente 48h" precisa de cron por hora (Pro) ou o Hermes chamar `/api/cron/metricas` de hora em hora.
+- **Mídia do Storage no Zernio**: vai como signed URL de 7 dias. Se o Zernio baixar só na hora de publicar, posts agendados para mais de 7 dias falham. Alternativa: na aprovação, subir o arquivo para o Zernio (`/media/presign`) — confirmar com um teste real.
+- Editar uma peça já agendada não altera o post no Zernio (só avisa). Para mudar: Pedir ajuste (cancela) e aprovar de novo.
+- Retenção do YouTube (`averageViewDuration`) não vem no `/analytics` de lista; hoje fica "—". Instagram usa `igReelsAvgWatchTime`.
+- Conferir no Zernio se as contas seedadas do Rush são as certas.
+- E-mail do link mágico com SMTP padrão do Supabase (limite baixo). SMTP próprio se precisar.

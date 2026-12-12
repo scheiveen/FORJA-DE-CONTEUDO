@@ -1,0 +1,41 @@
+# FORJA — produto
+
+Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, carrossel, legenda, capa) e manda para a FORJA pela API. O Erick abre no celular, vê a fila do dia com o preview real, aprova (vai agendado para o Zernio) ou pede ajuste (volta para o Hermes). 48h depois de publicar, as métricas aparecem em Resultados.
+
+## Quem usa
+
+- **Erick** — único usuário do painel (`erick@4-aii.com`). Usa no celular.
+- **Hermes** — agente que cria/atualiza peças, lê ajustes pedidos, marca publicado e grava métricas pela API `/api/hermes/*`.
+
+## Conceitos
+
+- **Espaço** — uma marca/perfil (seed: **Rush**). Tem lista ordenada de etapas, contas do Zernio (Instagram e YouTube) e fuso horário. Datas da peça são mostradas e enviadas ao Zernio no fuso do espaço.
+- **Etapas padrão** — Pauta → Roteiro → Revisão → Produção → Aguardando aprovação → Agendado → Publicado. Editáveis por espaço.
+- **Peça** — título, formato (reel, carrossel, short, story), plataformas (Instagram/YouTube), feed ou teste (trial reel), data/hora prevista, legenda, título do YouTube, capa, mídias em ordem, etapa, notas, histórico e ids dos posts no Zernio.
+- **Mídia** — URL `https://` externa ou arquivo no bucket privado `midias` do Supabase, gravado como `storage://<caminho>` e trocado por signed URL na hora de mostrar (1h) ou de mandar ao Zernio (7 dias).
+
+## Telas (barra inferior)
+
+| Tela | O que faz |
+| --- | --- |
+| **Fila** (home) | Peças com data no período (Hoje, Amanhã, Semana), filtro por espaço. Card por horário com player de vídeo ou carrossel com swipe, legenda, **Aprovar** e **Pedir ajuste**. |
+| **Ajustes** | Ajustes pedidos e ainda não resolvidos (o mesmo que o Hermes lê em `GET /api/hermes/ajustes`). |
+| **Peças** | Lista por espaço, criar e editar peça (com upload para o Storage), histórico. |
+| **Resultados** | Por peça publicada: views, alcance, comentários, salvamentos, retenção (tempo médio assistido) e curtidas. |
+| **Espaços** | Editar/criar espaços (nome, fuso, contas Zernio, etapas). Botão Sair. |
+
+## Fluxo
+
+1. Hermes cria a peça (`POST /api/hermes/pieces`) com mídias → etapa **Aguardando aprovação**.
+2. Erick abre a Fila e:
+   - **Aprovar** → um post no Zernio por plataforma (idempotente, `x-request-id = <peça>-<plataforma>`), grava os ids e vai para **Agendado**.
+   - **Pedir ajuste** → escreve o que mudar; a peça volta para **Produção** e entra em Ajustes. Se já estava agendada, o post é cancelado no Zernio.
+3. Hermes lê `GET /api/hermes/ajustes`, refaz e reenvia a peça com `resolve_adjustment: true`.
+4. Depois de publicado: o cron diário grava as métricas 48h depois (e marca **Publicado** com o link), ou o Hermes usa `/publicado` e `/metricas`.
+
+## Regras do Zernio (vêm da operação real)
+
+- Instagram reel: capa em `instagramThumbnail`; teste (trial) leva `trialParams: {graduationStrategy: "MANUAL"}`. Trial só vale para reel.
+- Carrossel: imagens em ordem, sem `platformSpecificData`. Story: `contentType: "story"`.
+- YouTube: exatamente 1 vídeo, capa em `mediaItems[0].thumbnail`, `title` (≤100, `#shorts` nos Shorts), público, não infantil.
+- `scheduledFor` em hora local sem fuso + `timezone` do espaço.
