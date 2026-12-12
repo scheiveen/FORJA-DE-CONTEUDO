@@ -4,8 +4,9 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { approvePieceCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
-import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText } from "@/lib/pieces";
+import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
+import { deleteZernioPost } from "@/lib/zernio";
 
 async function db() {
   const supabase = await createClient();
@@ -29,17 +30,35 @@ export async function requestAdjustment(pieceId: string, note: string): Promise<
   const text = note.trim();
   if (!text) return { ok: false, message: "Escreva o que precisa mudar." };
   const supabase = await db();
-  const { data: piece } = await supabase.from("pieces").select("id, stage, space:spaces(stages)").eq("id", pieceId).maybeSingle();
+  const { data: piece } = await supabase.from("pieces").select("id, stage, published_at, zernio_post_ids, space:spaces(stages)").eq("id", pieceId).maybeSingle();
   if (!piece) return { ok: false, message: "Peça não encontrada." };
+  if (piece.published_at) return { ok: false, message: "A peça já foi publicada. Ajuste não tira o post do ar." };
   const stages = (piece.space as unknown as { stages: string[] } | null)?.stages ?? [];
   const stage = pickStage(stages, STAGE_ADJUST);
+
+  // já agendada: cancela no Zernio para a versão antiga não sair
+  const ids = zernioIds(piece.zernio_post_ids);
+  const warnings: string[] = [];
+  if (Object.keys(ids).length) {
+    const apiKey = process.env.ZERNIO_API_KEY?.trim();
+    if (!apiKey) return { ok: false, message: "A peça já está agendada no Zernio e a ZERNIO_API_KEY não está configurada para cancelar. Nada mudou." };
+    for (const [platform, postId] of Object.entries(ids)) {
+      const r = await deleteZernioPost(postId, apiKey);
+      if (r.ok) {
+        delete ids[platform];
+        await addEvent(supabase, pieceId, "zernio_deleted", `Post cancelado no Zernio (${platform})`, { platform, post_id: postId });
+      } else warnings.push(`${platform}: ${r.error}`);
+    }
+  }
+
   const { error } = await supabase
     .from("pieces")
-    .update({ stage, adjustment_requested_at: new Date().toISOString(), adjustment_note: text.slice(0, 4000) })
+    .update({ stage, adjustment_requested_at: new Date().toISOString(), adjustment_note: text.slice(0, 4000), zernio_post_ids: ids, approved_at: null })
     .eq("id", pieceId);
   if (error) return { ok: false, message: error.message };
   await addEvent(supabase, pieceId, "adjustment_requested", text, { from_stage: piece.stage, to_stage: stage });
   refresh();
+  if (warnings.length) return { ok: false, message: `Ajuste pedido, mas não consegui cancelar no Zernio — ${warnings.join(" | ")}. Cancele lá antes do horário.` };
   return { ok: true, message: `Ajuste pedido. A peça voltou para ${stage}.` };
 }
 

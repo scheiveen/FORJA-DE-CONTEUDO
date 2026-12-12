@@ -60,7 +60,7 @@ export function QueueCard({ item }: { item: QueueItem }) {
         <Badge tone={item.done ? "green" : item.adjustmentNote ? "red" : "stone"}>{item.stage}</Badge>
       </div>
 
-      <MediaPreview media={item.media} cover={item.cover} aspect={item.format === "carrossel" ? "aspect-[4/5]" : "aspect-[9/16] max-h-[70vh]"} />
+      <MediaPreview media={item.media} cover={item.cover} aspect={item.format === "carrossel" ? "aspect-[4/5]" : "aspect-[9/16] max-h-[56dvh]"} />
 
       <Link href={`/pecas/${item.id}`} className="mt-3 block break-words text-base font-semibold leading-snug">
         {item.title}

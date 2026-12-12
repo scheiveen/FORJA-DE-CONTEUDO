@@ -144,6 +144,17 @@ export async function createZernioPost(body: ZernioPostBody, requestId: string, 
   return { ok: false, httpStatus: res.status, error: `Zernio respondeu ${res.status}: ${msg}` };
 }
 
+/** DELETE /posts/:id (só funciona enquanto o post não saiu). 404 conta como já apagado. */
+export async function deleteZernioPost(postId: string, apiKey: string, fetchImpl: FetchLike = fetch): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetchImpl(`${ZERNIO_API}/posts/${encodeURIComponent(postId)}`, { method: "DELETE", headers: { Authorization: `Bearer ${apiKey}` }, cache: "no-store" });
+    if (res.ok || res.status === 404) return { ok: true };
+    return { ok: false, error: `Zernio respondeu ${res.status}: ${(await res.text()).slice(0, 200)}` };
+  } catch (e) {
+    return { ok: false, error: `Sem resposta do Zernio: ${(e as Error).message}` };
+  }
+}
+
 // ---------------------------------------------------------------- analytics
 
 export type ZernioAnalyticsPost = {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./__fixtures__/zernio-analytics.json";
-import { buildZernioPost, createZernioPost, fetchAnalytics, mapAnalyticsPost, matchMetrics, youtubeTitle, ZernioPayloadError, type PieceForPost, type SpaceForPost } from "./zernio";
+import { buildZernioPost, createZernioPost, deleteZernioPost, fetchAnalytics, mapAnalyticsPost, matchMetrics, youtubeTitle, ZernioPayloadError, type PieceForPost, type SpaceForPost } from "./zernio";
 
 const NOW = new Date("2026-12-12T12:00:00Z");
 const space: SpaceForPost = { timezone: "America/Sao_Paulo", zernio_instagram_account_id: "ig-acc", zernio_youtube_account_id: "yt-acc" };
@@ -88,6 +88,16 @@ describe("createZernioPost", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "Duplicate content" }), { status: 409 }));
     const r = await createZernioPost({} as never, "id", "k", fetchMock as unknown as typeof fetch);
     expect(r).toEqual({ ok: false, httpStatus: 409, error: "Zernio respondeu 409: Duplicate content" });
+  });
+});
+
+describe("deleteZernioPost", () => {
+  it("404 conta como já apagado; outro erro vira mensagem", async () => {
+    const f404 = vi.fn(async () => new Response("", { status: 404 }));
+    expect(await deleteZernioPost("zp1", "k", f404 as unknown as typeof fetch)).toEqual({ ok: true });
+    expect((f404.mock.calls[0] as unknown as [string, RequestInit])[1].method).toBe("DELETE");
+    const f400 = vi.fn(async () => new Response("already published", { status: 400 }));
+    expect(await deleteZernioPost("zp1", "k", f400 as unknown as typeof fetch)).toEqual({ ok: false, error: "Zernio respondeu 400: already published" });
   });
 });
 
