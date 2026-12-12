@@ -1,0 +1,26 @@
+import { Suspense } from "react";
+import { LoginForm } from "./login-form";
+
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+export default function LoginPage({ searchParams }: { searchParams: SP }) {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 py-10">
+      <h1 className="text-3xl font-bold tracking-tight">
+        <span className="text-orange-500">FORJA</span>
+      </h1>
+      <p className="mb-8 mt-1 text-sm text-stone-400">Painel da máquina de conteúdo.</p>
+      <Suspense>
+        <LoginError searchParams={searchParams} />
+      </Suspense>
+      <LoginForm />
+    </main>
+  );
+}
+
+async function LoginError({ searchParams }: { searchParams: SP }) {
+  const { erro } = await searchParams;
+  if (!erro) return null;
+  const text = erro === "acesso" ? "Este e-mail não tem acesso à FORJA." : "O link expirou ou já foi usado. Peça outro.";
+  return <p className="mb-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-200">{text}</p>;
+}
