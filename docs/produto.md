@@ -19,6 +19,7 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 | Tela | O que faz |
 | --- | --- |
 | **Fila** (home) | Peças com data no período (Hoje, Amanhã, Semana), filtro por espaço. Card por horário com player de vídeo ou carrossel com swipe, legenda, **Aprovar** e **Pedir ajuste**. |
+| **Semana** | 7 dias a partir de hoje (← → navega), peças de todos os espaços. Cor por etapa, ícone por formato e feed/teste; tocar abre a peça. Grade dia × hora a partir de 768px, lista por dia no celular. Alerta quando dois posts do mesmo Instagram ficam a menos de 1h. |
 | **Ajustes** | Ajustes pedidos e ainda não resolvidos (o mesmo que o Hermes lê em `GET /api/hermes/ajustes`). |
 | **Peças** | Lista por espaço, criar e editar peça (com upload para o Storage), histórico. |
 | **Resultados** | Por peça publicada: views, alcance, comentários, salvamentos, retenção (tempo médio assistido) e curtidas. |

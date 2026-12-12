@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
   { href: "/", label: "Fila", icon: "▶" },
+  { href: "/semana", label: "Semana", icon: "▤" },
   { href: "/ajustes", label: "Ajustes", icon: "✎" },
   { href: "/pecas", label: "Peças", icon: "▦" },
   { href: "/resultados", label: "Resultados", icon: "▲" },
@@ -14,7 +15,7 @@ const ITEMS = [
 function Nav({ active }: { active: string | null }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-800 bg-stone-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto grid max-w-2xl grid-cols-5">
+      <ul className="mx-auto grid max-w-2xl grid-cols-6">
         {ITEMS.map((it) => {
           const on = active !== null && (it.href === "/" ? active === "/" : active.startsWith(it.href));
           return (
