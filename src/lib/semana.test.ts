@@ -3,7 +3,7 @@ import { igConflicts, weekGrid, weekRange, weekStart, type WeekPiece } from "./s
 
 const TZ = "America/Sao_Paulo";
 const p = (id: string, at: string, extra: Partial<WeekPiece> = {}): WeekPiece => ({
-  id, title: id, stage: "Pauta", format: "reel", mode: "feed", platforms: ["instagram"], scheduled_at: at, spaceName: "Rush", igAccount: "ig-rush", adjustment: false, ...extra,
+  id, title: id, stage: "Pauta", format: "reel", mode: "feed", platforms: ["instagram"], scheduled_at: at, spaceName: "Rush", igAccount: "ig-rush", adjustment: false, urgent: null, ...extra,
 });
 
 describe("semana", () => {

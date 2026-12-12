@@ -23,6 +23,7 @@ export type QueueItem = {
   adjustmentNote: string | null;
   scheduled: boolean; // já tem post no Zernio para todas as plataformas
   done: boolean; // etapa Agendado/Publicado
+  urgent: string | null; // não aprovada e sai em menos de 2h
 };
 
 export function QueueCard({ item }: { item: QueueItem }) {
@@ -51,6 +52,7 @@ export function QueueCard({ item }: { item: QueueItem }) {
     <article className="w-full min-w-0 rounded-2xl border border-stone-800 bg-stone-900 p-3" data-piece={item.id}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span className="mr-1 font-mono text-base font-semibold text-orange-400">{item.hour}</span>
+        {item.urgent && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">⏰ {item.urgent}</span>}
         <Badge>{item.spaceName}</Badge>
         <Badge tone="sky">{item.formatLabel}</Badge>
         {item.platforms.map((p) => (

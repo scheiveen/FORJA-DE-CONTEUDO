@@ -55,7 +55,7 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-6 px-4 py-4">
-      <QueueCard item={toQueueItem(view)} />
+      <QueueCard item={toQueueItem(view, new Date())} />
 
       {Object.keys(ids).length > 0 && (
         <p className="break-all text-xs text-stone-400">

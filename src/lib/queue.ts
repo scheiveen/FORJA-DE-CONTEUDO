@@ -1,11 +1,12 @@
 import "server-only";
 import type { QueueItem } from "@/components/queue-card";
+import { urgentLabel } from "./avisos";
 import type { PieceView } from "./data";
 import { FORMAT_LABEL, STAGE_PUBLISHED, STAGE_SCHEDULED, zernioIds } from "./pieces";
 import { hourLabel } from "./time";
 import type { Format } from "./zernio";
 
-export function toQueueItem(p: PieceView): QueueItem {
+export function toQueueItem(p: PieceView, now: Date): QueueItem {
   const ids = zernioIds(p.zernio_post_ids);
   return {
     id: p.id,
@@ -23,5 +24,6 @@ export function toQueueItem(p: PieceView): QueueItem {
     adjustmentNote: p.adjustment_requested_at ? p.adjustment_note : null,
     scheduled: p.platforms.length > 0 && p.platforms.every((pl) => ids[pl]),
     done: p.stage === STAGE_SCHEDULED || p.stage === STAGE_PUBLISHED,
+    urgent: urgentLabel(p, now),
   };
 }

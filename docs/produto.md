@@ -16,6 +16,8 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 
 ## Telas (barra inferior)
 
+No topo de todas as telas: **X aguardando aprovação hoje** (etapa Aguardando aprovação com data de hoje) e **Y ajustes pendentes**. Peça não aprovada com horário em menos de 2h (ou que já passou) ganha selo vermelho ⏰ na Fila, na Peça, na Semana e em Peças.
+
 | Tela | O que faz |
 | --- | --- |
 | **Fila** (home) | Peças com data no período (Hoje, Amanhã, Semana), filtro por espaço. Card por horário com player de vídeo ou carrossel com swipe, legenda, **Aprovar** e **Pedir ajuste**. |

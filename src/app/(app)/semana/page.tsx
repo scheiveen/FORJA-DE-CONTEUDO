@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { WeekView } from "@/components/week-view";
 import { Chip, PageHeader } from "@/components/ui";
+import { urgentLabel } from "@/lib/avisos";
 import { getSpaces } from "@/lib/data";
 import { weekRange, weekStart, type WeekPiece } from "@/lib/semana";
 import { createClient } from "@/lib/supabase/server";
@@ -39,12 +40,13 @@ async function Semana({ searchParams }: { searchParams: SP }) {
   const db = await createClient();
   const spaces = await getSpaces(db);
   const tz = spaces[0]?.timezone ?? "America/Sao_Paulo";
-  const start = weekStart(sp.de, tz, new Date());
+  const now = new Date();
+  const start = weekStart(sp.de, tz, now);
   const { days, from, to } = weekRange(start, tz);
 
   const { data, error } = await db
     .from("pieces")
-    .select("id, title, stage, format, mode, platforms, scheduled_at, space_id, adjustment_requested_at")
+    .select("id, title, stage, format, mode, platforms, scheduled_at, space_id, adjustment_requested_at, approved_at, published_at, zernio_post_ids")
     .gte("scheduled_at", from.toISOString())
     .lt("scheduled_at", to.toISOString())
     .order("scheduled_at");
@@ -53,7 +55,7 @@ async function Semana({ searchParams }: { searchParams: SP }) {
   const pieces: WeekPiece[] = data.flatMap((p) => {
     const s = bySpace.get(p.space_id);
     if (!s || !p.scheduled_at) return [];
-    return [{ ...p, scheduled_at: p.scheduled_at, spaceName: s.name, igAccount: s.zernio_instagram_account_id, adjustment: !!p.adjustment_requested_at }];
+    return [{ id: p.id, title: p.title, stage: p.stage, format: p.format, mode: p.mode, platforms: p.platforms, scheduled_at: p.scheduled_at, spaceName: s.name, igAccount: s.zernio_instagram_account_id, adjustment: !!p.adjustment_requested_at, urgent: urgentLabel(p, now) }];
   });
   const fmt = (d: string) => d.slice(8, 10) + "/" + d.slice(5, 7);
 

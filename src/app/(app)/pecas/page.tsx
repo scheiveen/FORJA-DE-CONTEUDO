@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
+import { urgentLabel } from "@/lib/avisos";
 import { getSpaces } from "@/lib/data";
 import { FORMAT_LABEL } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
@@ -30,11 +31,12 @@ async function Lista({ searchParams }: { searchParams: SP }) {
   const db = await createClient();
   const spaces = await getSpaces(db);
   const selected = spaces.find((s) => s.slug === espaco) ?? null;
-  let q = db.from("pieces").select("id, title, space_id, stage, format, mode, platforms, scheduled_at").order("scheduled_at", { ascending: false, nullsFirst: true }).limit(200);
+  let q = db.from("pieces").select("id, title, space_id, stage, format, mode, platforms, scheduled_at, approved_at, published_at, zernio_post_ids").order("scheduled_at", { ascending: false, nullsFirst: true }).limit(200);
   if (selected) q = q.eq("space_id", selected.id);
   const { data: pieces, error } = await q;
   if (error) throw new Error(error.message);
   const bySpace = new Map(spaces.map((s) => [s.id, s]));
+  const now = new Date();
 
   return (
     <div className="space-y-3 px-4 py-3">
@@ -61,6 +63,7 @@ async function Lista({ searchParams }: { searchParams: SP }) {
                   <span className="shrink-0 font-mono text-xs text-stone-400">{p.scheduled_at ? `${dayLabel(p.scheduled_at, tz)} ${hourLabel(p.scheduled_at, tz)}` : "sem data"}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1.5">
+                  {urgentLabel(p, now) && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">⏰ {urgentLabel(p, now)}</span>}
                   {s && <Badge>{s.name}</Badge>}
                   <Badge tone="sky">{FORMAT_LABEL[p.format as Format] ?? p.format}</Badge>
                   {p.mode === "trial" && <Badge tone="orange">Teste</Badge>}

@@ -28,6 +28,11 @@ function PieceChip({ p, tz, warn, compact }: { p: WeekPiece; tz: string; warn: b
         <span className="font-mono font-semibold">{hourLabel(p.scheduled_at, tz)}</span>
         <Icons p={p} />
         {warn && <span aria-label="menos de 1h de outro post no mesmo Instagram">⚠</span>}
+        {p.urgent && (
+          <span className="ml-auto shrink-0 rounded bg-red-600 px-1 text-[10px] font-semibold text-white" title={p.urgent}>
+            ⏰<span className="sr-only"> {p.urgent}</span>
+          </span>
+        )}
       </span>
       <span className={`mt-0.5 ${compact ? "line-clamp-2 break-words" : "block truncate"}`}>{p.title}</span>
     </Link>
@@ -113,7 +118,7 @@ export function WeekView({ pieces, days, tz }: { pieces: WeekPiece[]; days: stri
           <span className={`rounded-md border px-1.5 py-0.5 ${stageTone("", true)}`}>Ajuste pedido</span>
         </div>
         <p className="mt-2">
-          {Object.entries(FORMAT_ICON).map(([f, i]) => `${i} ${FORMAT_LABEL[f as Format]}`).join(" · ")} · {MODE_ICON.feed} Feed · {MODE_ICON.trial} Teste · ⚠ menos de 1h de outro post no mesmo Instagram
+          {Object.entries(FORMAT_ICON).map(([f, i]) => `${i} ${FORMAT_LABEL[f as Format]}`).join(" · ")} · {MODE_ICON.feed} Feed · {MODE_ICON.trial} Teste · ⚠ menos de 1h de outro post no mesmo Instagram · ⏰ sem aprovação e sai em menos de 2h
         </p>
       </details>
     </div>

@@ -13,6 +13,7 @@ export type WeekPiece = {
   spaceName: string;
   igAccount: string | null; // conta Zernio de Instagram do espaço
   adjustment: boolean;
+  urgent: string | null; // selo: não aprovada e sai em menos de 2h
 };
 
 /** "YYYY-MM-DD" válido ou hoje no fuso. */

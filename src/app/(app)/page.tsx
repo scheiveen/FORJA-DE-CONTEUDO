@@ -39,6 +39,7 @@ async function Fila({ searchParams }: { searchParams: SP }) {
   if (error) throw new Error(error.message);
 
   const views = await toViews(db, pieces, spaces);
+  const now = new Date();
   const href = (o: { dia?: string; espaco?: string | null }) => {
     const p = new URLSearchParams();
     const d = o.dia ?? dia;
@@ -76,7 +77,7 @@ async function Fila({ searchParams }: { searchParams: SP }) {
       </div>
 
       <p className="text-sm text-stone-400">
-        {views.length === 0 ? "Nada previsto." : `${views.length} peça${views.length > 1 ? "s" : ""}`} · {views.filter((v) => toQueueItem(v).scheduled).length} agendada(s)
+        {views.length === 0 ? "Nada previsto." : `${views.length} peça${views.length > 1 ? "s" : ""}`} · {views.filter((v) => toQueueItem(v, now).scheduled).length} agendada(s)
       </p>
 
       {views.length === 0 && <Empty>Nenhuma peça com data neste período. O Hermes envia pela API ou você cria em Peças.</Empty>}
@@ -85,7 +86,7 @@ async function Fila({ searchParams }: { searchParams: SP }) {
         <section key={day || "dia"} className="space-y-4">
           {day && <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-stone-400">{day}</h2>}
           {list.map((v) => (
-            <QueueCard key={v.id} item={toQueueItem(v)} />
+            <QueueCard key={v.id} item={toQueueItem(v, now)} />
           ))}
         </section>
       ))}
