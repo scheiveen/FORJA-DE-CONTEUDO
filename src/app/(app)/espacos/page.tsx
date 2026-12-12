@@ -1,0 +1,50 @@
+import { Suspense } from "react";
+import { SpaceForm } from "@/components/space-form";
+import { CardSkeleton, PageHeader } from "@/components/ui";
+import { getSpaces } from "@/lib/data";
+import { DEFAULT_STAGES } from "@/lib/pieces";
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "../actions";
+
+export default function EspacosPage() {
+  return (
+    <main>
+      <PageHeader title="Espaços">
+        <form action={signOut}>
+          <button className="text-sm text-stone-400 underline underline-offset-4">Sair</button>
+        </form>
+      </PageHeader>
+      <Suspense fallback={<CardSkeleton count={1} />}>
+        <Espacos />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Espacos() {
+  const db = await createClient();
+  const spaces = await getSpaces(db);
+  return (
+    <div className="space-y-4 px-4 py-4">
+      {spaces.map((s) => (
+        <details key={s.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
+          <summary className="cursor-pointer select-none">
+            <span className="font-semibold">{s.name}</span>
+            <span className="ml-2 text-xs text-stone-400">
+              {s.timezone} · {s.stages.length} etapas · IG {s.zernio_instagram_account_id ? "✓" : "—"} · YT {s.zernio_youtube_account_id ? "✓" : "—"}
+            </span>
+          </summary>
+          <div className="mt-3">
+            <SpaceForm initial={{ id: s.id, name: s.name, timezone: s.timezone, stages: s.stages, ig: s.zernio_instagram_account_id ?? "", yt: s.zernio_youtube_account_id ?? "" }} />
+          </div>
+        </details>
+      ))}
+      <details className="rounded-2xl border border-dashed border-stone-700 p-3">
+        <summary className="cursor-pointer select-none font-semibold text-orange-300">+ Novo espaço</summary>
+        <div className="mt-3">
+          <SpaceForm initial={{ name: "", timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES, ig: "", yt: "" }} />
+        </div>
+      </details>
+    </div>
+  );
+}

@@ -1,0 +1,81 @@
+{
+  "posts": [
+    {
+      "_id": "6b1879b812de450cff6a4894",
+      "latePostId": "6b18114522af6c4a43f33bb7",
+      "content": "Marcou escova e unha pra sábado às 9h. No sábado, a cadeira ",
+      "publishedAt": "2026-12-08T21:03:46.000Z",
+      "scheduledFor": "2026-12-08T21:03:46.000Z",
+      "status": "published",
+      "analytics": {
+        "impressions": 1235,
+        "reach": 1061,
+        "likes": 43,
+        "comments": 0,
+        "shares": 0,
+        "saves": 0,
+        "clicks": 0,
+        "views": 1235,
+        "follows": null,
+        "igReelsAvgWatchTime": 14224,
+        "igReelsVideoViewTotalTime": 15262453,
+        "reelsSkipRate": 38,
+        "completionRate": 0,
+        "profileViews": 0,
+        "websiteClicks": 0,
+        "replays": 0,
+        "reposts": 0,
+        "totalViews": null,
+        "totalLikes": null,
+        "totalComments": null,
+        "videoDurationSeconds": 34,
+        "engagementRate": 3.48,
+        "lastUpdated": "2026-12-09T11:38:07Z"
+      },
+      "platform": "instagram",
+      "platformPostUrl": "https://www.instagram.com/reel/Dgs7MyVBIr4/",
+      "mediaType": "video"
+    },
+    {
+      "_id": "6b18b9deccfd14a838b776cc",
+      "latePostId": "6b1804ef833ec86542ad4298",
+      "content": "Encomendou 20 cestas de Natal. Chegaram 12. #shorts\n\nO Paulo",
+      "publishedAt": "2026-12-08T23:00:02.000Z",
+      "scheduledFor": "2026-12-08T23:00:02.000Z",
+      "status": "published",
+      "analytics": {
+        "impressions": 0,
+        "reach": 0,
+        "likes": 3,
+        "comments": 0,
+        "shares": 0,
+        "saves": 0,
+        "clicks": 0,
+        "views": 206,
+        "follows": 0,
+        "igReelsAvgWatchTime": 0,
+        "igReelsVideoViewTotalTime": 0,
+        "reelsSkipRate": 0,
+        "completionRate": 0,
+        "profileViews": 0,
+        "websiteClicks": 0,
+        "replays": 0,
+        "reposts": 0,
+        "totalViews": null,
+        "totalLikes": null,
+        "totalComments": null,
+        "videoDurationSeconds": 37,
+        "engagementRate": 1.46,
+        "lastUpdated": "2026-12-09T11:33:26Z"
+      },
+      "platform": "youtube",
+      "platformPostUrl": "https://www.youtube.com/watch?v=hC7csp2aAzw",
+      "mediaType": "video"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pages": 1,
+    "total": 2
+  }
+}

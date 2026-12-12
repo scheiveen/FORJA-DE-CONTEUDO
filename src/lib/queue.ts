@@ -1,0 +1,27 @@
+import "server-only";
+import type { QueueItem } from "@/components/queue-card";
+import type { PieceView } from "./data";
+import { FORMAT_LABEL, STAGE_PUBLISHED, STAGE_SCHEDULED, zernioIds } from "./pieces";
+import { hourLabel } from "./time";
+import type { Format } from "./zernio";
+
+export function toQueueItem(p: PieceView): QueueItem {
+  const ids = zernioIds(p.zernio_post_ids);
+  return {
+    id: p.id,
+    title: p.title,
+    hour: p.scheduled_at ? hourLabel(p.scheduled_at, p.space.timezone) : "--:--",
+    spaceName: p.space.name,
+    format: p.format,
+    formatLabel: FORMAT_LABEL[p.format as Format] ?? p.format,
+    platforms: p.platforms,
+    mode: p.mode,
+    stage: p.stage,
+    caption: p.caption,
+    media: p.resolvedMedia,
+    cover: p.resolvedCover,
+    adjustmentNote: p.adjustment_requested_at ? p.adjustment_note : null,
+    scheduled: p.platforms.length > 0 && p.platforms.every((pl) => ids[pl]),
+    done: p.stage === STAGE_SCHEDULED || p.stage === STAGE_PUBLISHED,
+  };
+}

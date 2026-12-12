@@ -1,0 +1,134 @@
+// Regras de peça compartilhadas pelo painel e pela API do Hermes (sem I/O, testável).
+
+import { isAllowedMediaUrl, parseMedia, type MediaItem } from "./media";
+import { localNaiveToUtc } from "./time";
+import { FORMATS, PLATFORMS, type Format, type Platform } from "./zernio";
+
+export const DEFAULT_STAGES = ["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Agendado", "Publicado"];
+export const STAGE_ADJUST = "Produção";
+export const STAGE_WAITING = "Aguardando aprovação";
+export const STAGE_SCHEDULED = "Agendado";
+export const STAGE_PUBLISHED = "Publicado";
+
+export const FORMAT_LABEL: Record<Format, string> = { reel: "Reel", carrossel: "Carrossel", short: "Short", story: "Story" };
+export const PLATFORM_LABEL: Record<Platform, string> = { instagram: "Instagram", youtube: "YouTube" };
+
+/** Etapa existente no espaço, ou a mais próxima disponível. */
+export function pickStage(stages: string[], wanted: string) {
+  return stages.includes(wanted) ? wanted : (stages[0] ?? wanted);
+}
+
+export type PieceInput = {
+  external_id?: string | null;
+  title?: string;
+  format?: Format;
+  platforms?: Platform[];
+  mode?: "feed" | "trial";
+  scheduled_at?: string | null;
+  caption?: string;
+  youtube_title?: string | null;
+  cover_url?: string | null;
+  media?: MediaItem[];
+  stage?: string;
+  notes?: string | null;
+};
+
+type Result = { ok: true; value: PieceInput } | { ok: false; error: string };
+
+const str = (v: unknown) => (typeof v === "string" ? v : v == null ? undefined : String(v));
+const optStr = (v: unknown) => {
+  if (v === null) return null;
+  const s = str(v)?.trim();
+  return s === undefined ? undefined : s || null;
+};
+
+/** Converte data com fuso (ISO) ou hora local "YYYY-MM-DDTHH:mm" (no fuso do espaço) em ISO UTC. */
+export function parseScheduled(v: unknown, tz: string): string | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null || v === "") return null;
+  const s = String(v).trim();
+  if (/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    const d = new Date(s);
+    if (Number.isNaN(d.getTime())) throw new Error("scheduled_at inválido");
+    return d.toISOString();
+  }
+  return localNaiveToUtc(s, tz).toISOString();
+}
+
+/**
+ * Valida o corpo vindo do formulário ou da API.
+ * `partial` = atualização (campos ausentes ficam como estão).
+ */
+export function normalizePieceInput(raw: Record<string, unknown>, opts: { partial: boolean; timezone: string; stages: string[] }): Result {
+  const out: PieceInput = {};
+  try {
+    if (raw.external_id !== undefined) out.external_id = optStr(raw.external_id);
+    if (raw.title !== undefined || !opts.partial) {
+      const t = str(raw.title)?.trim();
+      if (!t) return { ok: false, error: "title é obrigatório" };
+      out.title = t.slice(0, 200);
+    }
+    if (raw.format !== undefined) {
+      if (!FORMATS.includes(raw.format as Format)) return { ok: false, error: `format deve ser ${FORMATS.join(", ")}` };
+      out.format = raw.format as Format;
+    }
+    if (raw.platforms !== undefined) {
+      const list = (Array.isArray(raw.platforms) ? raw.platforms : String(raw.platforms).split(",")).map((p) => String(p).trim()).filter(Boolean);
+      if (!list.length || list.some((p) => !PLATFORMS.includes(p as Platform))) return { ok: false, error: "platforms deve conter instagram e/ou youtube" };
+      out.platforms = [...new Set(list)] as Platform[];
+    }
+    if (raw.mode !== undefined) {
+      if (raw.mode !== "feed" && raw.mode !== "trial") return { ok: false, error: "mode deve ser feed ou trial" };
+      out.mode = raw.mode;
+    }
+    const sched = parseScheduled(raw.scheduled_at, opts.timezone);
+    if (sched !== undefined) out.scheduled_at = sched;
+    if (raw.caption !== undefined) out.caption = str(raw.caption) ?? "";
+    if (raw.youtube_title !== undefined) out.youtube_title = optStr(raw.youtube_title);
+    if (raw.cover_url !== undefined) {
+      const c = optStr(raw.cover_url);
+      if (c && !isAllowedMediaUrl(c)) return { ok: false, error: "cover_url deve ser https:// ou storage://" };
+      out.cover_url = c;
+    }
+    if (raw.media !== undefined) {
+      const media = parseMedia(raw.media);
+      const bad = media.find((m) => !isAllowedMediaUrl(m.url));
+      if (bad) return { ok: false, error: `mídia inválida: ${bad.url.slice(0, 80)} (use https:// ou storage://)` };
+      out.media = media;
+    }
+    if (raw.stage !== undefined) {
+      const s = str(raw.stage)?.trim() ?? "";
+      if (!opts.stages.includes(s)) return { ok: false, error: `stage deve ser uma de: ${opts.stages.join(", ")}` };
+      out.stage = s;
+    }
+    if (raw.notes !== undefined) out.notes = optStr(raw.notes);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  return { ok: true, value: out };
+}
+
+/** Texto do campo "uma mídia por linha" → lista. */
+export function mediaFromLines(text: string): MediaItem[] {
+  return parseMedia(text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+}
+
+export function slugify(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+export function stagesFromText(text: string) {
+  const list = [...new Set(text.split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean))];
+  return list.length ? list : DEFAULT_STAGES;
+}
+
+export function zernioIds(v: unknown): Record<string, string> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, id]) => typeof id === "string")) as Record<string, string>;
+}

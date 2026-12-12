@@ -1,0 +1,64 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { ResolvedMedia } from "@/lib/media";
+
+/** Preview real: vídeo com player; várias mídias = carrossel com swipe (scroll-snap). */
+export function MediaPreview({ media, cover, aspect = "aspect-[4/5]" }: { media: ResolvedMedia[]; cover: string | null; aspect?: string }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+
+  if (media.length === 0) {
+    return <div className={`${aspect} flex w-full items-center justify-center rounded-xl bg-stone-800 text-sm text-stone-500`}>Sem mídia</div>;
+  }
+
+  const onScroll = () => {
+    const el = rowRef.current;
+    if (!el) return;
+    setIndex(Math.round(el.scrollLeft / el.clientWidth));
+  };
+
+  const go = (i: number) => rowRef.current?.scrollTo({ left: i * (rowRef.current?.clientWidth ?? 0), behavior: "smooth" });
+
+  return (
+    <div className="relative w-full overflow-hidden rounded-xl bg-black">
+      <div ref={rowRef} onScroll={onScroll} className="snap-row flex w-full overflow-x-auto">
+        {media.map((m, i) => (
+          <div key={i} className={`${aspect} w-full shrink-0 grow-0 basis-full`}>
+            {m.type === "video" ? (
+              <video
+                src={m.url || undefined}
+                poster={i === 0 ? (cover ?? undefined) : undefined}
+                controls
+                playsInline
+                preload="metadata"
+                className="h-full w-full bg-black object-contain"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={m.url} alt={`Mídia ${i + 1}`} loading="lazy" className="h-full w-full object-contain" />
+            )}
+          </div>
+        ))}
+      </div>
+      {media.length > 1 && (
+        <>
+          <div className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">
+            {index + 1}/{media.length}
+          </div>
+          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+            {media.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Ir para mídia ${i + 1}`}
+                onClick={() => go(i)}
+                className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-white" : "w-1.5 bg-white/50"}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
