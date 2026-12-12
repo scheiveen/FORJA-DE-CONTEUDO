@@ -14,7 +14,9 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 - **Peça** — título, formato (reel, carrossel, short, story), plataformas (Instagram/YouTube), feed ou teste (trial reel), data/hora prevista, legenda, título do YouTube, capa, mídias em ordem, etapa, notas, histórico e ids dos posts no Zernio.
 - **Mídia** — URL `https://` externa ou arquivo no bucket privado `midias` do Supabase, gravado como `storage://<caminho>` e trocado por signed URL na hora de mostrar (1h) ou de mandar ao Zernio (7 dias).
 
-## Telas (barra inferior)
+## Telas
+
+Layout por tamanho: celular (< 768px) uma coluna e menu inferior; tablet (768–1023px) menu inferior e 2 colunas onde cabe (Fila, Peça, Ajustes); desktop (≥ 1024px) barra lateral fixa com o espaço ativo no topo e conteúdo até 1200px. Vídeo e carrossel nunca passam de 70vh e mantêm 9:16 ou 4:5. Resultados vira tabela no desktop. Sem scroll horizontal em nenhum tamanho (`overflow-x: clip`).
 
 No topo de todas as telas: **X aguardando aprovação hoje** (etapa Aguardando aprovação com data de hoje) e **Y ajustes pendentes**. Peça não aprovada com horário em menos de 2h (ou que já passou) ganha selo vermelho ⏰ na Fila, na Peça, na Semana e em Peças.
 

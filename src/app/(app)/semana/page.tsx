@@ -26,11 +26,16 @@ function WeekSkeleton() {
     <div className="space-y-4 px-4 py-3" aria-busy>
       <div className="h-8 w-2/3 animate-pulse rounded-lg bg-stone-900" />
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="space-y-1.5">
+        <div key={i} className="space-y-1.5 md:hidden">
           <div className="h-4 w-24 animate-pulse rounded bg-stone-900" />
           <div className="h-11 animate-pulse rounded-lg bg-stone-900" />
         </div>
       ))}
+      <div className="hidden gap-1 md:grid md:grid-cols-[2.5rem_repeat(7,minmax(0,1fr))]">
+        {Array.from({ length: 32 }, (_, i) => (
+          <div key={i} className={`animate-pulse rounded-lg bg-stone-900 ${i % 8 === 0 ? "invisible" : i < 8 ? "h-4" : "h-16"}`} />
+        ))}
+      </div>
     </div>
   );
 }

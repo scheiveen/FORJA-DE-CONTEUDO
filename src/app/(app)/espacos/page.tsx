@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { SpaceForm } from "@/components/space-form";
-import { CardSkeleton, PageHeader } from "@/components/ui";
+import { ListSkeleton, PageHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
 import { DEFAULT_STAGES } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ export default function EspacosPage() {
           <button className="text-sm text-stone-400 underline underline-offset-4">Sair</button>
         </form>
       </PageHeader>
-      <Suspense fallback={<CardSkeleton count={1} />}>
+      <Suspense fallback={<ListSkeleton rows={2} />}>
         <Espacos />
       </Suspense>
     </main>
@@ -25,7 +25,7 @@ async function Espacos() {
   const db = await createClient();
   const spaces = await getSpaces(db);
   return (
-    <div className="space-y-4 px-4 py-4">
+    <div className="max-w-3xl space-y-4 px-4 py-4">
       {spaces.map((s) => (
         <details key={s.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
           <summary className="cursor-pointer select-none">

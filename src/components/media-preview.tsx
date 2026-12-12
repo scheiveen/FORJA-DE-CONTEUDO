@@ -3,13 +3,20 @@
 import { useRef, useState } from "react";
 import type { ResolvedMedia } from "@/lib/media";
 
+// altura máxima 70vh: limitar a largura (70vh × proporção) mantém 9:16 ou 4:5 sem esticar
+const BOX = {
+  "9/16": { aspect: "aspect-[9/16]", cap: "max-w-[39.375vh]" },
+  "4/5": { aspect: "aspect-[4/5]", cap: "max-w-[56vh]" },
+};
+
 /** Preview real: vídeo com player; várias mídias = carrossel com swipe (scroll-snap). */
-export function MediaPreview({ media, cover, aspect = "aspect-[4/5]" }: { media: ResolvedMedia[]; cover: string | null; aspect?: string }) {
+export function MediaPreview({ media, cover, ratio = "4/5" }: { media: ResolvedMedia[]; cover: string | null; ratio?: keyof typeof BOX }) {
+  const { aspect, cap } = BOX[ratio];
   const rowRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
 
   if (media.length === 0) {
-    return <div className={`${aspect} flex w-full items-center justify-center rounded-xl bg-stone-800 text-sm text-stone-500`}>Sem mídia</div>;
+    return <div className={`${aspect} ${cap} mx-auto flex w-full items-center justify-center rounded-xl bg-stone-800 text-sm text-stone-500`}>Sem mídia</div>;
   }
 
   const onScroll = () => {
@@ -21,7 +28,7 @@ export function MediaPreview({ media, cover, aspect = "aspect-[4/5]" }: { media:
   const go = (i: number) => rowRef.current?.scrollTo({ left: i * (rowRef.current?.clientWidth ?? 0), behavior: "smooth" });
 
   return (
-    <div className="relative w-full overflow-hidden rounded-xl bg-black">
+    <div className={`relative mx-auto w-full ${cap} overflow-hidden rounded-xl bg-black`}>
       <div ref={rowRef} onScroll={onScroll} className="snap-row flex w-full overflow-x-auto">
         {media.map((m, i) => (
           <div key={i} className={`${aspect} w-full shrink-0 grow-0 basis-full`}>

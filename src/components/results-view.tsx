@@ -28,6 +28,79 @@ export type ResultRow = {
 export const fmtNum = (n: number | null | undefined) => (n === null || n === undefined ? "—" : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(n));
 const fmtRatio = (r: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(r);
 
+const retention = (s: number | null) => (s !== null ? `${String(s).replace(".", ",")}s` : "—");
+
+/** Desktop (≥ 1024px): uma linha por peça e plataforma; colunas fixas, título cortado com reticências. */
+function ResultsTable({ rows }: { rows: ResultRow[] }) {
+  const cols = ["Views", "Alcance", "Coment.", "Salvam.", "Retenção", "Curtidas"];
+  return (
+    <table className="hidden w-full table-fixed text-sm lg:table">
+      <colgroup>
+        <col />
+        <col className="w-24" />
+        <col className="w-24" />
+        {cols.map((c) => (
+          <col key={c} className="w-20" />
+        ))}
+      </colgroup>
+      <thead className="text-left text-[11px] uppercase tracking-wide text-stone-400">
+        <tr className="border-b border-stone-800">
+          <th className="py-2 pr-3 font-medium">Peça</th>
+          <th className="py-2 pr-3 font-medium">Data</th>
+          <th className="py-2 pr-3 font-medium">Plataforma</th>
+          {cols.map((c) => (
+            <th key={c} className="py-2 pr-3 text-right font-medium">
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-stone-800">
+        {rows.flatMap((p) => {
+          const lines = p.metrics.length ? p.metrics : [null];
+          return lines.map((m, i) => (
+            <tr key={p.id + (m?.platform ?? "")} className="align-top">
+              <td className="py-2 pr-3">
+                {i === 0 && (
+                  <>
+                    <Link href={`/pecas/${p.id}`} className="block truncate font-medium" title={p.title}>
+                      {p.title}
+                    </Link>
+                    <span className="mt-0.5 flex flex-wrap gap-1">
+                      {p.spaceName && <Badge>{p.spaceName}</Badge>}
+                      <Badge tone="sky">{FORMAT_LABEL[p.format as Format] ?? p.format}</Badge>
+                      {p.mode === "trial" && <Badge tone="orange">Teste</Badge>}
+                    </span>
+                  </>
+                )}
+              </td>
+              <td className="py-2 pr-3 text-stone-400">{i === 0 && p.when ? dayLabel(p.when, p.tz) : ""}</td>
+              <td className="truncate py-2 pr-3">
+                {m ? (
+                  p.urls[m.platform] ? (
+                    <a href={p.urls[m.platform]} target="_blank" rel="noreferrer" className="text-orange-300 underline underline-offset-2">
+                      {PLATFORM_LABEL[m.platform as Platform] ?? m.platform}
+                    </a>
+                  ) : (
+                    (PLATFORM_LABEL[m.platform as Platform] ?? m.platform)
+                  )
+                ) : (
+                  <span className="text-stone-500">aguardando</span>
+                )}
+              </td>
+              {(m ? [fmtNum(m.views), fmtNum(m.reach), fmtNum(m.comments), fmtNum(m.saves), retention(m.avg_watch_seconds), fmtNum(m.likes)] : cols.map(() => "—")).map((v, j) => (
+                <td key={j} className="truncate py-2 pr-3 text-right font-mono">
+                  {v}
+                </td>
+              ))}
+            </tr>
+          ));
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export function ResultsView({ summary, days }: { summary: ReturnType<typeof summarize<ResultRow>>; days: number }) {
   const { inPeriod, ranking, medians } = summary;
   const catLabel = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]));
@@ -79,8 +152,9 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Por peça</h2>
         {inPeriod.length === 0 && <Empty>Nenhuma peça publicada neste período.</Empty>}
+        {inPeriod.length > 0 && <ResultsTable rows={inPeriod} />}
         {inPeriod.map((p) => (
-          <article key={p.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
+          <article key={p.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3 lg:hidden">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
               {p.spaceName && <Badge>{p.spaceName}</Badge>}
               <Badge tone="sky">{FORMAT_LABEL[p.format as Format] ?? p.format}</Badge>
@@ -107,7 +181,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                     ["Alcance", fmtNum(m.reach)],
                     ["Coment.", fmtNum(m.comments)],
                     ["Salvam.", fmtNum(m.saves)],
-                    ["Retenção", m.avg_watch_seconds !== null ? `${String(m.avg_watch_seconds).replace(".", ",")}s` : "—"],
+                    ["Retenção", retention(m.avg_watch_seconds)],
                     ["Curtidas", fmtNum(m.likes)],
                   ].map(([k, v]) => (
                     <div key={k} className="rounded-lg bg-stone-800/70 px-1 py-2">

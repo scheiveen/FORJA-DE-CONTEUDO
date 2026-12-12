@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge, CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
+import { Badge, ListSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
 import { urgentLabel } from "@/lib/avisos";
 import { getSpaces } from "@/lib/data";
 import { FORMAT_LABEL } from "@/lib/pieces";
@@ -18,7 +18,7 @@ export default function PecasPage({ searchParams }: { searchParams: SP }) {
           Nova
         </Link>
       </PageHeader>
-      <Suspense fallback={<CardSkeleton count={1} />}>
+      <Suspense fallback={<ListSkeleton rows={6} />}>
         <Lista searchParams={searchParams} />
       </Suspense>
     </main>

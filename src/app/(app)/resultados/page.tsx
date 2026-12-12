@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ResultsView, type ResultRow } from "@/components/results-view";
-import { CardSkeleton, Chip, PageHeader } from "@/components/ui";
+import { ListSkeleton, Chip, PageHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
 import { parsePeriod, PERIODS, summarize } from "@/lib/resultados";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ export default function ResultadosPage({ searchParams }: { searchParams: SP }) {
   return (
     <main>
       <PageHeader title="Resultados" />
-      <Suspense fallback={<CardSkeleton count={1} />}>
+      <Suspense fallback={<ListSkeleton rows={5} />}>
         <Resultados searchParams={searchParams} />
       </Suspense>
     </main>

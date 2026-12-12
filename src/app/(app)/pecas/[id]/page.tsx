@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PieceForm } from "@/components/piece-form";
 import { QueueCard } from "@/components/queue-card";
-import { CardSkeleton, PageHeader } from "@/components/ui";
+import { PageHeader, PieceSkeleton } from "@/components/ui";
 import { getSpaces, toViews } from "@/lib/data";
 import { parseMedia } from "@/lib/media";
 import { zernioIds } from "@/lib/pieces";
@@ -17,7 +17,7 @@ export default function PecaPage({ params }: { params: Promise<{ id: string }> }
   return (
     <main>
       <PageHeader title="Peça" />
-      <Suspense fallback={<CardSkeleton count={1} />}>
+      <Suspense fallback={<PieceSkeleton />}>
         <Peca params={params} />
       </Suspense>
     </main>
@@ -54,60 +54,64 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
   const ids = zernioIds(piece.zernio_post_ids);
 
   return (
-    <div className="space-y-6 px-4 py-4">
-      <QueueCard item={toQueueItem(view, new Date())} />
+    <div className="grid grid-cols-1 gap-6 px-4 py-4 md:grid-cols-2 md:items-start">
+      <div className="min-w-0 space-y-2 md:sticky md:top-16">
+        <QueueCard item={toQueueItem(view, new Date())} />
 
-      {Object.keys(ids).length > 0 && (
-        <p className="break-all text-xs text-stone-400">
-          Zernio:{" "}
-          {Object.entries(ids)
-            .map(([p, v]) => `${p} ${v}`)
-            .join(" · ")}
-        </p>
-      )}
+        {Object.keys(ids).length > 0 && (
+          <p className="break-all text-xs text-stone-400">
+            Zernio:{" "}
+            {Object.entries(ids)
+              .map(([p, v]) => `${p} ${v}`)
+              .join(" · ")}
+          </p>
+        )}
+      </div>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-400">Editar</h2>
-        <PieceForm
-          spaces={spaces.map(({ id, name, slug, stages, timezone }) => ({ id, name, slug, stages, timezone }))}
-          initial={{
-            id: piece.id,
-            space_id: piece.space_id,
-            title: piece.title,
-            format: piece.format,
-            platforms: piece.platforms,
-            mode: piece.mode,
-            scheduled_local: piece.scheduled_at ? toLocalNaive(new Date(piece.scheduled_at), tz).slice(0, 16) : "",
-            caption: piece.caption,
-            youtube_title: piece.youtube_title ?? "",
-            cover_url: piece.cover_url ?? "",
-            media: parseMedia(piece.media)
-              .map((m) => m.url)
-              .join("\n"),
-            stage: piece.stage,
-            notes: piece.notes ?? "",
-          }}
-        />
-      </section>
+      <div className="min-w-0 space-y-6">
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-400">Editar</h2>
+          <PieceForm
+            spaces={spaces.map(({ id, name, slug, stages, timezone }) => ({ id, name, slug, stages, timezone }))}
+            initial={{
+              id: piece.id,
+              space_id: piece.space_id,
+              title: piece.title,
+              format: piece.format,
+              platforms: piece.platforms,
+              mode: piece.mode,
+              scheduled_local: piece.scheduled_at ? toLocalNaive(new Date(piece.scheduled_at), tz).slice(0, 16) : "",
+              caption: piece.caption,
+              youtube_title: piece.youtube_title ?? "",
+              cover_url: piece.cover_url ?? "",
+              media: parseMedia(piece.media)
+                .map((m) => m.url)
+                .join("\n"),
+              stage: piece.stage,
+              notes: piece.notes ?? "",
+            }}
+          />
+        </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-400">Histórico</h2>
-        <ol className="space-y-2">
-          {(events ?? []).map((e) => (
-            <li key={e.id} className="rounded-lg border border-stone-800 px-3 py-2 text-sm">
-              <div className="flex justify-between gap-2 text-xs text-stone-400">
-                <span>
-                  {EVENT_LABEL[e.kind] ?? e.kind} · {e.actor}
-                </span>
-                <span className="shrink-0 font-mono">
-                  {dayLabel(e.created_at, tz)} {hourLabel(e.created_at, tz)}
-                </span>
-              </div>
-              {e.message && <p className="mt-1 whitespace-pre-wrap break-words">{e.message}</p>}
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-400">Histórico</h2>
+          <ol className="space-y-2">
+            {(events ?? []).map((e) => (
+              <li key={e.id} className="rounded-lg border border-stone-800 px-3 py-2 text-sm">
+                <div className="flex justify-between gap-2 text-xs text-stone-400">
+                  <span>
+                    {EVENT_LABEL[e.kind] ?? e.kind} · {e.actor}
+                  </span>
+                  <span className="shrink-0 font-mono">
+                    {dayLabel(e.created_at, tz)} {hourLabel(e.created_at, tz)}
+                  </span>
+                </div>
+                {e.message && <p className="mt-1 whitespace-pre-wrap break-words">{e.message}</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
     </div>
   );
 }

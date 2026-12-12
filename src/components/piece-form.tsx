@@ -52,7 +52,7 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
   }
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="@container space-y-4">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <div>
         <label className={labelCls} htmlFor="space_id">
@@ -108,7 +108,7 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
           ))}
         </div>
       </fieldset>
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
         <div className="min-w-0">
           <label className={labelCls} htmlFor="scheduled_at">
             Data/hora ({space?.timezone})

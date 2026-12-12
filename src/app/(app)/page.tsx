@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { QueueCard } from "@/components/queue-card";
-import { CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
+import { cardGrid, CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
 import { getSpaces, toViews } from "@/lib/data";
 import { toQueueItem } from "@/lib/queue";
 import { createClient } from "@/lib/supabase/server";
@@ -83,8 +83,8 @@ async function Fila({ searchParams }: { searchParams: SP }) {
       {views.length === 0 && <Empty>Nenhuma peça com data neste período. O Hermes envia pela API ou você cria em Peças.</Empty>}
 
       {[...groups.entries()].map(([day, list]) => (
-        <section key={day || "dia"} className="space-y-4">
-          {day && <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-stone-400">{day}</h2>}
+        <section key={day || "dia"} className={cardGrid}>
+          {day && <h2 className="col-span-full pt-2 text-sm font-semibold uppercase tracking-wide text-stone-400">{day}</h2>}
           {list.map((v) => (
             <QueueCard key={v.id} item={toQueueItem(v, now)} />
           ))}
