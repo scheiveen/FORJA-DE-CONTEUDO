@@ -144,7 +144,7 @@ Pega peças com post no Zernio, previstas há 48h–30 dias e ainda sem métrica
 
 - **Vercel**: qual time/escopo, nome do projeto e domínio (ex.: `forja.4-aii.com`). Depois: env vars da tabela acima, e no Supabase Auth trocar Site URL e incluir `https://<domínio>/**` nos redirects.
 - **Cron**: no plano Hobby só roda 1x/dia (métricas chegam entre 48h e 72h). Para "exatamente 48h" precisa de cron por hora (Pro) ou o Hermes chamar `/api/cron/metricas` de hora em hora.
-- Editar uma peça já agendada não altera o post no Zernio (só avisa). Para mudar: Pedir ajuste (cancela) e aprovar de novo.
+- Editar no painel uma peça já agendada (legenda, horário, capa, mídia, título, formato, feed/teste) atualiza cada post no Zernio com `PUT /posts/{id}` e o corpo completo (`platforms[]` com `accountId` e `platformSpecificData`). Mídia nova sobe pelo mesmo fluxo do Aprovar; a que já foi enviada é reaproveitada (evento `zernio_media`). Se o payload for inválido ou o upload falhar, nada é salvo. Trocar espaço ou plataformas continua exigindo Pedir ajuste e aprovar de novo. A API do Hermes (`POST /api/hermes/pieces`) não mudou: segue só avisando (`warning`).
 - Retenção do YouTube (`averageViewDuration`) não vem no `/analytics` de lista; hoje fica "—". Instagram usa `igReelsAvgWatchTime`.
 - Conferir no Zernio se as contas seedadas do Rush são as certas.
 - E-mail do link mágico com SMTP padrão do Supabase (limite baixo). SMTP próprio se precisar.

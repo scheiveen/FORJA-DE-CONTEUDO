@@ -1,7 +1,7 @@
 // Zernio: montador do payload de POST /posts, chamada HTTP e leitura de /analytics.
 // Formato copiado dos scripts reais de publicação do Hermes (post.py, yt.py, c_astra.py, astra_trial.py).
 
-import type { ResolvedMedia } from "./media";
+import { parseMedia, type ResolvedMedia } from "./media";
 import { toLocalNaive } from "./time";
 
 export const ZERNIO_API = "https://zernio.com/api/v1";
@@ -113,9 +113,57 @@ export function buildZernioPost(args: {
   };
 }
 
+/**
+ * Corpo do PUT /posts/:id para cada plataforma que já tem post no Zernio.
+ * É o mesmo corpo do POST (buildZernioPost): platforms[] completo com accountId e
+ * platformSpecificData (instagramThumbnail, trialParams, título do YouTube), porque o PUT substitui o post.
+ */
+export function buildZernioUpdates(args: {
+  piece: PieceForPost;
+  space: SpaceForPost;
+  postIds: Record<string, string>;
+  media: ResolvedMedia[];
+  coverUrl: string | null;
+  now?: Date;
+}): { platform: Platform; postId: string; body: ZernioPostBody }[] {
+  return PLATFORMS.filter((p) => args.postIds[p]).map((platform) => ({
+    platform,
+    postId: args.postIds[platform],
+    body: buildZernioPost({ ...args, platform }).body,
+  }));
+}
+
+/** Campos da peça que vão para o post no Zernio. */
+const ZERNIO_FIELDS = ["caption", "scheduled_at", "cover_url", "media", "title", "youtube_title", "format", "mode"] as const;
+
+// data compara o instante (o banco devolve "+00:00", o formulário "Z"); mídia compara só as URLs na ordem
+const normalize = (field: string, v: unknown) =>
+  field === "scheduled_at" ? (typeof v === "string" ? Date.parse(v) : null) : field === "media" ? parseMedia(v).map((m) => m.url) : (v ?? null);
+
+/** Quais campos que importam ao Zernio mudaram entre a peça salva e a edição. */
+export function zernioChangedFields(before: Record<string, unknown>, after: Record<string, unknown>) {
+  return ZERNIO_FIELDS.filter((f) => after[f] !== undefined && JSON.stringify(normalize(f, before[f])) !== JSON.stringify(normalize(f, after[f])));
+}
+
 type FetchLike = typeof fetch;
 
 export type CreateResult = { ok: true; id: string; status?: string; scheduledFor?: string } | { ok: false; error: string; httpStatus?: number };
+
+/** Lê a resposta de POST/PUT /posts: id do post ou erro legível. */
+async function readPostResponse(res: Response, fallbackId?: string): Promise<CreateResult> {
+  const text = await res.text();
+  let json: Record<string, unknown> | null = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  const post = (json?.post as Record<string, unknown> | undefined) ?? json ?? {};
+  const id = ((post._id ?? post.id) as string | undefined) ?? fallbackId;
+  if (res.ok && id) return { ok: true, id, status: post.status as string | undefined, scheduledFor: post.scheduledFor as string | undefined };
+  const msg = (json?.error as string) || (json?.message as string) || text.slice(0, 300) || res.statusText;
+  return { ok: false, httpStatus: res.status, error: `Zernio respondeu ${res.status}: ${msg}` };
+}
 
 /** POST /posts com x-request-id (idempotente). Nunca lança: devolve erro legível. */
 export async function createZernioPost(body: ZernioPostBody, requestId: string, apiKey: string, fetchImpl: FetchLike = fetch): Promise<CreateResult> {
@@ -130,18 +178,23 @@ export async function createZernioPost(body: ZernioPostBody, requestId: string, 
   } catch (e) {
     return { ok: false, error: `Sem resposta do Zernio: ${(e as Error).message}` };
   }
-  const text = await res.text();
-  let json: Record<string, unknown> | null = null;
+  return readPostResponse(res);
+}
+
+/** PUT /posts/:id com o corpo completo (platforms[] inteiro, como no POST). Nunca lança. */
+export async function updateZernioPost(postId: string, body: ZernioPostBody, apiKey: string, fetchImpl: FetchLike = fetch): Promise<CreateResult> {
+  let res: Response;
   try {
-    json = text ? JSON.parse(text) : null;
-  } catch {
-    json = null;
+    res = await fetchImpl(`${ZERNIO_API}/posts/${encodeURIComponent(postId)}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch (e) {
+    return { ok: false, error: `Sem resposta do Zernio: ${(e as Error).message}` };
   }
-  const post = (json?.post as Record<string, unknown> | undefined) ?? json ?? {};
-  const id = (post._id ?? post.id) as string | undefined;
-  if (res.ok && id) return { ok: true, id, status: post.status as string | undefined, scheduledFor: post.scheduledFor as string | undefined };
-  const msg = (json?.error as string) || (json?.message as string) || text.slice(0, 300) || res.statusText;
-  return { ok: false, httpStatus: res.status, error: `Zernio respondeu ${res.status}: ${msg}` };
+  return readPostResponse(res, postId);
 }
 
 /** DELETE /posts/:id (só funciona enquanto o post não saiu). 404 conta como já apagado. */

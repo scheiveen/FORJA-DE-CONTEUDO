@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { approvePieceCore, type ApproveResult } from "@/lib/approve";
+import { approvePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
@@ -96,10 +96,24 @@ export async function savePiece(_prev: FormState, form: FormData): Promise<FormS
   const value = { ...parsed.value, media: parsed.value.media as never };
 
   if (id) {
+    const { data: before } = await supabase.from("pieces").select("*").eq("id", id).maybeSingle();
+    if (!before) return { error: "Peça não encontrada." };
+    const next = { ...before, ...value, space_id: space.id } as typeof before;
+    // agendada no Zernio: atualiza o post antes de gravar (se o Zernio recusar o payload, nada muda)
+    let sync: Awaited<ReturnType<typeof syncScheduledCore>>;
+    try {
+      sync = await syncScheduledCore(supabase, before, next, space, process.env.ZERNIO_API_KEY?.trim() || undefined);
+    } catch (e) {
+      return { error: `Erro inesperado ao atualizar no Zernio: ${(e as Error).message}. Nada foi salvo.` };
+    }
+    if (sync.status === "block") return { error: sync.message };
+
     const { error } = await supabase.from("pieces").update({ ...value, space_id: space.id }).eq("id", id);
     if (error) return { error: error.message };
     await addEvent(supabase, id, "updated", "Editada no painel");
+    if (sync.status === "done") for (const e of sync.events) await addEvent(supabase, id, e.kind, e.message, e.data);
     refresh();
+    if (sync.status === "done") return sync.ok ? { ok: sync.message } : { error: sync.message };
     return { ok: "Salvo." };
   }
   const { data, error } = await supabase

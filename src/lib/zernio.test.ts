@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./__fixtures__/zernio-analytics.json";
-import { buildZernioPost, createZernioPost, deleteZernioPost, fetchAnalytics, mapAnalyticsPost, matchMetrics, youtubeTitle, ZernioPayloadError, type PieceForPost, type SpaceForPost } from "./zernio";
+import { buildZernioPost, buildZernioUpdates, createZernioPost, deleteZernioPost, updateZernioPost, zernioChangedFields, fetchAnalytics, mapAnalyticsPost, matchMetrics, youtubeTitle, ZernioPayloadError, type PieceForPost, type SpaceForPost } from "./zernio";
 
 const NOW = new Date("2026-12-12T12:00:00Z");
 const space: SpaceForPost = { timezone: "America/Sao_Paulo", zernio_instagram_account_id: "ig-acc", zernio_youtube_account_id: "yt-acc" };
@@ -60,6 +60,67 @@ describe("buildZernioPost", () => {
     expect(run({ format: "carrossel", mode: "trial" })).toThrow(ZernioPayloadError);
     expect(run({}, { space: { ...space, zernio_instagram_account_id: null } })).toThrow(/conta Zernio de Instagram/);
     expect(run({}, { platform: "youtube", media: [{ type: "image", url: "https://x/a.jpg" }] })).toThrow(/exatamente 1 vídeo/);
+  });
+});
+
+describe("buildZernioUpdates (PUT /posts/:id)", () => {
+  const ids = { instagram: "zp-ig", youtube: "zp-yt" };
+  const cover = "https://media.zernio.com/capa.jpg";
+
+  it("um corpo completo por post: platforms[] com accountId e platformSpecificData (instagramThumbnail + trialParams)", () => {
+    const piece = { ...reel, mode: "trial", caption: "Legenda nova", scheduled_at: "2026-12-13T00:00:00.000Z" };
+    const out = buildZernioUpdates({ piece, space, postIds: ids, media: video, coverUrl: cover, now: NOW });
+    expect(out.map((u) => [u.platform, u.postId])).toEqual([
+      ["instagram", "zp-ig"],
+      ["youtube", "zp-yt"],
+    ]);
+    expect(out[0].body).toEqual({
+      content: "Legenda nova",
+      mediaItems: [{ type: "video", url: "https://cdn.test/v.mp4" }],
+      platforms: [{ platform: "instagram", accountId: "ig-acc", platformSpecificData: { instagramThumbnail: cover, trialParams: { graduationStrategy: "MANUAL" } } }],
+      scheduledFor: "2026-12-12T21:00:00",
+      timezone: "America/Sao_Paulo",
+    });
+    expect(out[1].body.platforms).toEqual([{ platform: "youtube", accountId: "yt-acc", platformSpecificData: { title: "GPT Astra mudou o preço", visibility: "public", madeForKids: false } }]);
+    expect(out[1].body.mediaItems).toEqual([{ type: "video", url: "https://cdn.test/v.mp4", thumbnail: cover }]);
+  });
+
+  it("é o mesmo corpo do POST (o PUT substitui o post inteiro)", () => {
+    const [u] = buildZernioUpdates({ piece: reel, space, postIds: { instagram: "zp-ig" }, media: video, coverUrl: cover, now: NOW });
+    expect(u.body).toEqual(buildZernioPost({ piece: reel, space, platform: "instagram", media: video, coverUrl: cover, now: NOW }).body);
+  });
+
+  it("só as plataformas que já têm post; erro de payload propaga", () => {
+    expect(buildZernioUpdates({ piece: reel, space, postIds: { youtube: "zp-yt" }, media: video, coverUrl: null, now: NOW }).map((u) => u.platform)).toEqual(["youtube"]);
+    expect(() => buildZernioUpdates({ piece: { ...reel, scheduled_at: "2026-12-11T10:00:00Z" }, space, postIds: ids, media: video, coverUrl: null, now: NOW })).toThrow(/já passou/);
+  });
+});
+
+describe("zernioChangedFields", () => {
+  const before = { ...reel, scheduled_at: "2026-12-12T22:30:00+00:00", cover_url: "storage://a/capa.jpg", media: [{ url: "storage://a/v.mp4", type: "video" }], youtube_title: null, notes: "x" };
+  it("ignora o formato da data, o tipo da mídia e campos fora do Zernio", () => {
+    expect(zernioChangedFields(before, { ...before, scheduled_at: "2026-12-12T22:30:00.000Z", media: ["storage://a/v.mp4"], notes: "y", stage: "Agendado" })).toEqual([]);
+  });
+  it("aponta legenda, horário, capa e mídia", () => {
+    expect(zernioChangedFields(before, { ...before, caption: "nova", scheduled_at: "2026-12-12T23:00:00.000Z", cover_url: "storage://a/capa2.jpg", media: [{ url: "storage://a/v2.mp4" }] })).toEqual(["caption", "scheduled_at", "cover_url", "media"]);
+  });
+});
+
+describe("updateZernioPost", () => {
+  it("PUT /posts/:id com o corpo inteiro", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ post: { _id: "zp-ig", status: "scheduled" } })));
+    const { body } = buildZernioPost({ piece: reel, space, platform: "instagram", media: video, coverUrl: null, now: NOW });
+    expect(await updateZernioPost("zp-ig", body, "k", fetchMock as unknown as typeof fetch)).toMatchObject({ ok: true, id: "zp-ig" });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://zernio.com/api/v1/posts/zp-ig");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual(body);
+  });
+  it("resposta sem id usa o id do post; erro vira mensagem", async () => {
+    const ok = vi.fn(async () => new Response(JSON.stringify({ message: "updated" })));
+    expect(await updateZernioPost("zp-ig", {} as never, "k", ok as unknown as typeof fetch)).toMatchObject({ ok: true, id: "zp-ig" });
+    const bad = vi.fn(async () => new Response(JSON.stringify({ error: "Post already published" }), { status: 400 }));
+    expect(await updateZernioPost("zp-ig", {} as never, "k", bad as unknown as typeof fetch)).toEqual({ ok: false, httpStatus: 400, error: "Zernio respondeu 400: Post already published" });
   });
 });
 
