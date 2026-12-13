@@ -18,7 +18,7 @@ export const GET = hermesRoute(async (req, { db }) => {
   const pieceIds = [...new Set(data.map((m) => m.piece_id).filter((v): v is string => !!v))];
   const requestIds = [...new Set(data.map((m) => m.request_id).filter((v): v is string => !!v))];
   const [{ data: pieces }, { data: requests }] = await Promise.all([
-    pieceIds.length ? db.from("pieces").select("id, title, stage, format, caption, media, scheduled_at").in("id", pieceIds) : Promise.resolve({ data: [] }),
+    pieceIds.length ? db.from("pieces").select("id, codigo, title, stage, format, caption, media, scheduled_at").in("id", pieceIds) : Promise.resolve({ data: [] }),
     requestIds.length ? db.from("requests").select("id, titulo, tipo, status, briefing, links").in("id", requestIds) : Promise.resolve({ data: [] }),
   ]);
   const sign = await makeSigner(db, [...data.flatMap((m) => m.anexos), ...(pieces ?? []).flatMap((p) => parseMedia(p.media).map((m) => m.url))], TTL);

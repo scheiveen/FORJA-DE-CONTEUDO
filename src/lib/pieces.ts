@@ -10,6 +10,9 @@ export const STAGE_WAITING = "Aguardando aprovação";
 export const STAGE_SCHEDULED = "Agendado";
 export const STAGE_PUBLISHED = "Publicado";
 
+export const MATERIALS = ["3d", "react"] as const;
+export type Material = (typeof MATERIALS)[number];
+
 export const FORMAT_LABEL: Record<Format, string> = { reel: "Reel", carrossel: "Carrossel", short: "Short", story: "Story" };
 export const PLATFORM_LABEL: Record<Platform, string> = { instagram: "Instagram", youtube: "YouTube" };
 
@@ -31,6 +34,7 @@ export type PieceInput = {
   media?: MediaItem[];
   stage?: string;
   notes?: string | null;
+  material?: Material | null;
 };
 
 type Result = { ok: true; value: PieceInput } | { ok: false; error: string };
@@ -102,6 +106,11 @@ export function normalizePieceInput(raw: Record<string, unknown>, opts: { partia
       out.stage = s;
     }
     if (raw.notes !== undefined) out.notes = optStr(raw.notes);
+    // só na criação: o código (RE01, 3D01…) sai do material/formato e não muda depois
+    if (!opts.partial && raw.material !== undefined && raw.material !== null && raw.material !== "") {
+      if (!MATERIALS.includes(raw.material as Material)) return { ok: false, error: `material deve ser ${MATERIALS.join(" ou ")} (ou vazio)` };
+      out.material = raw.material as Material;
+    }
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }

@@ -30,7 +30,7 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
 
   let q = db
     .from("pieces")
-    .select("id, title, space_id, format, mode, published_at, scheduled_at, platform_urls, piece_metrics(*)")
+    .select("id, codigo, title, space_id, format, mode, published_at, scheduled_at, platform_urls, piece_metrics(*)")
     .or(`published_at.gte."${since}",and(published_at.is.null,stage.eq.Publicado,scheduled_at.gte."${since}")`)
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(500);
@@ -44,6 +44,7 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
     return {
       id: p.id,
       title: p.title,
+      codigo: p.codigo,
       format: p.format,
       mode: p.mode,
       when: p.published_at ?? p.scheduled_at,

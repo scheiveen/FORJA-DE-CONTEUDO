@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge, ListSkeleton, Empty, PageHeader } from "@/components/ui";
+import { Badge, Codigo, ListSkeleton, Empty, PageHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, hourLabel } from "@/lib/time";
@@ -23,7 +23,7 @@ async function Ajustes() {
     getSpaces(db),
     db
       .from("pieces")
-      .select("id, title, space_id, stage, adjustment_note, adjustment_requested_at, scheduled_at")
+      .select("id, codigo, title, space_id, stage, adjustment_note, adjustment_requested_at, scheduled_at")
       .not("adjustment_requested_at", "is", null)
       .order("adjustment_requested_at", { ascending: false }),
   ]);
@@ -50,6 +50,7 @@ async function Ajustes() {
                 )}
               </div>
               <Link href={`/pecas/${p.id}`} className="block break-words font-semibold">
+                <Codigo c={p.codigo} />
                 {p.title}
               </Link>
               <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-100">{p.adjustment_note}</p>

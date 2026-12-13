@@ -80,6 +80,18 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
             <option value="story">Story</option>
           </select>
         </div>
+        {!initial.id && (
+          <div className="col-span-2">
+            <label className={labelCls} htmlFor="material">
+              Material (define o código)
+            </label>
+            <select id="material" name="material" defaultValue="" className={inputCls}>
+              <option value="">Pelo formato (RE, CA, SH, ST)</option>
+              <option value="3d">3D (3D01…)</option>
+              <option value="react">React (RCT01…)</option>
+            </select>
+          </div>
+        )}
         <div>
           <label className={labelCls} htmlFor="mode">
             Feed ou teste

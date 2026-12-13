@@ -11,7 +11,7 @@ export async function GET() {
   const [piece, req, aguardando, pedidos, alertas, chat] = await Promise.all([
     db.from("pieces").select("updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("requests").select("updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
-    db.from("pieces").select("id, title, updated_at").eq("stage", STAGE_WAITING).limit(50),
+    db.from("pieces").select("id, codigo, title, updated_at").eq("stage", STAGE_WAITING).limit(50),
     db.from("requests").select("id, titulo, updated_at").eq("status", "aguardando_erick").limit(50),
     db.from("alerts").select("id, mensagem").is("resolvido_em", null).limit(50),
     db.from("chat_messages").select("id, autor, texto, lida_pelo_hermes, lida_pelo_erick").order("created_at", { ascending: false }).limit(20),

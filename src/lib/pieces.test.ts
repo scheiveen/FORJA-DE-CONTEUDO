@@ -6,7 +6,16 @@ const opts = { partial: false, timezone: "America/Sao_Paulo", stages: DEFAULT_ST
 describe("normalizePieceInput", () => {
   it("aceita o corpo do Hermes e converte hora local do espaço", () => {
     const r = normalizePieceInput(
-      { title: " Astra ", format: "reel", platforms: ["instagram", "youtube"], mode: "trial", scheduled_at: "2026-12-12T19:30", media: ["https://cdn/x.mp4"], cover_url: "storage://rush/capa.jpg", stage: "Aguardando aprovação" },
+      {
+        title: " Astra ",
+        format: "reel",
+        platforms: ["instagram", "youtube"],
+        mode: "trial",
+        scheduled_at: "2026-12-12T19:30",
+        media: ["https://cdn/x.mp4"],
+        cover_url: "storage://rush/capa.jpg",
+        stage: "Aguardando aprovação",
+      },
       opts,
     );
     expect(r).toEqual({
@@ -49,5 +58,12 @@ describe("helpers", () => {
     expect(stagesFromText("A\nB, A\n")).toEqual(["A", "B"]);
     expect(stagesFromText("  ")).toEqual(DEFAULT_STAGES);
     expect(pickStage(["Ideia", "Feito"], "Produção")).toBe("Ideia");
+  });
+
+  it("material (3d/react) só na criação", () => {
+    expect(normalizePieceInput({ title: "x", material: "3d" }, opts)).toMatchObject({ ok: true, value: { material: "3d" } });
+    expect(normalizePieceInput({ title: "x", material: "" }, opts)).toEqual({ ok: true, value: { title: "x" } });
+    expect(normalizePieceInput({ title: "x", material: "video" }, opts).ok).toBe(false);
+    expect(normalizePieceInput({ material: "react" }, { ...opts, partial: true })).toEqual({ ok: true, value: {} });
   });
 });

@@ -65,6 +65,8 @@ B=http://localhost:3000; H="Authorization: Bearer $FORJA_HERMES_TOKEN"; J="Conte
 
 Upsert por `id`, ou por `space` + `external_id` (use o slug da peça do Hermes). Na criação, sem `stage`, entra em **Aguardando aprovação** se tiver mídia.
 
+**Código do material:** toda peça ganha um `codigo` na criação, que não muda depois: `RE01` (reel), `CA01` (carrossel), `SH01` (short), `ST01` (story), `3D01` e `RCT01`. Para 3D e React, mande `"material": "3d"` ou `"material": "react"` na criação (é ignorado em atualização). A numeração é por prefixo e nunca se repete; o `codigo` vem em todas as respostas de peça. Migration `20261213000006_codigos.sql`.
+
 ```bash
 curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{
   "space": "rush",
@@ -103,7 +105,7 @@ echo $R | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])'   # st
 
 ```bash
 curl -s -H "$H" "$B/api/hermes/pieces?space=rush&from=2026-12-14T00:00:00-03:00&to=2026-12-15T00:00:00-03:00"
-# filtros: space, from, to, stage, external_id
+# filtros: space, from, to, stage, external_id, codigo (ex.: codigo=RE03)
 ```
 
 ### Ajustes pendentes — `GET /api/hermes/ajustes`

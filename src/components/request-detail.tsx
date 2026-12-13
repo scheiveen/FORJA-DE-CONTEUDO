@@ -6,7 +6,7 @@ import { dayLabel, hourLabel } from "@/lib/time";
 import type { Format } from "@/lib/zernio";
 import { RequestReply } from "./request-reply";
 import { RequestBadges } from "./request-ui";
-import { Badge, btnGhost, inputCls } from "./ui";
+import { Badge, btnGhost, Codigo, inputCls } from "./ui";
 
 const h2 = "mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400";
 
@@ -14,7 +14,7 @@ export type RequestDetailProps = {
   r: { id: string; titulo: string; tipo: string; status: string; prioridade: string; briefing: string; links: string[]; horario_desejado: string | null; created_at: string; spaceName: string | null };
   tz: string;
   anexos: { ref: string; url: string | null }[];
-  pieces: { id: string; title: string; format: string; stage: string }[];
+  pieces: { id: string; codigo: string; title: string; format: string; stage: string }[];
   messages: { id: string; autor: string; texto: string; created_at: string }[];
 };
 
@@ -76,7 +76,10 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
               {pieces.map((p) => (
                 <li key={p.id}>
                   <Link href={`/pecas/${p.id}`} className="flex min-h-11 items-center gap-2 px-3 py-2">
-                    <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      <Codigo c={p.codigo} />
+                      {p.title}
+                    </span>
                     <Badge tone="sky">{FORMAT_LABEL[p.format as Format] ?? p.format}</Badge>
                     <Badge>{p.stage}</Badge>
                   </Link>

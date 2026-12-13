@@ -22,7 +22,7 @@ function PieceChip({ p, tz, warn, compact }: { p: WeekPiece; tz: string; warn: b
     <Link
       href={`/pecas/${p.id}`}
       className={`block min-w-0 rounded-lg border px-2 py-1.5 text-xs leading-tight ${stageTone(p.stage, p.adjustment)} ${warn ? "ring-2 ring-red-500" : ""}`}
-      title={`${p.title} · ${p.stage} · ${p.spaceName}`}
+      title={`${p.codigo} ${p.title} · ${p.stage} · ${p.spaceName}`}
     >
       <span className="flex items-center gap-1.5">
         <span className="font-mono font-semibold">{hourLabel(p.scheduled_at, tz)}</span>
@@ -34,7 +34,9 @@ function PieceChip({ p, tz, warn, compact }: { p: WeekPiece; tz: string; warn: b
           </span>
         )}
       </span>
-      <span className={`mt-0.5 ${compact ? "line-clamp-2 break-words" : "block truncate"}`}>{p.title}</span>
+      <span className={`mt-0.5 ${compact ? "line-clamp-2 break-words" : "block truncate"}`}>
+        <span className="font-mono font-semibold">{p.codigo}</span> {p.title}
+      </span>
     </Link>
   );
 }
@@ -51,8 +53,14 @@ export function WeekView({ pieces, days, tz }: { pieces: WeekPiece[]; days: stri
           <ul className="mt-1 space-y-1">
             {pairs.map(([a, b]) => (
               <li key={a.id + b.id} className="break-words">
-                {dayLabel(a.scheduled_at, tz)}: <Link href={`/pecas/${a.id}`} className="underline underline-offset-2">{hourLabel(a.scheduled_at, tz)} {a.title}</Link> e{" "}
-                <Link href={`/pecas/${b.id}`} className="underline underline-offset-2">{hourLabel(b.scheduled_at, tz)} {b.title}</Link>
+                {dayLabel(a.scheduled_at, tz)}:{" "}
+                <Link href={`/pecas/${a.id}`} className="underline underline-offset-2">
+                  {hourLabel(a.scheduled_at, tz)} {a.codigo} {a.title}
+                </Link>{" "}
+                e{" "}
+                <Link href={`/pecas/${b.id}`} className="underline underline-offset-2">
+                  {hourLabel(b.scheduled_at, tz)} {b.codigo} {b.title}
+                </Link>
               </li>
             ))}
           </ul>
@@ -118,7 +126,10 @@ export function WeekView({ pieces, days, tz }: { pieces: WeekPiece[]; days: stri
           <span className={`rounded-md border px-1.5 py-0.5 ${stageTone("", true)}`}>Ajuste pedido</span>
         </div>
         <p className="mt-2">
-          {Object.entries(FORMAT_ICON).map(([f, i]) => `${i} ${FORMAT_LABEL[f as Format]}`).join(" · ")} · {MODE_ICON.feed} Feed · {MODE_ICON.trial} Teste · ⚠ menos de 1h de outro post no mesmo Instagram · ⏰ sem aprovação e sai em menos de 2h
+          {Object.entries(FORMAT_ICON)
+            .map(([f, i]) => `${i} ${FORMAT_LABEL[f as Format]}`)
+            .join(" · ")}{" "}
+          · {MODE_ICON.feed} Feed · {MODE_ICON.trial} Teste · ⚠ menos de 1h de outro post no mesmo Instagram · ⏰ sem aprovação e sai em menos de 2h
         </p>
       </details>
     </div>

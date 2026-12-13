@@ -131,4 +131,11 @@ export const btnPrimary =
 export const btnGhost =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-stone-700 bg-stone-900 px-5 text-[15px] font-semibold text-stone-100 backdrop-blur-xl active:bg-white/10 disabled:opacity-50 lg:min-h-11";
 /** Botão primário pequeno de cabeçalho (+ Novo). */
-export const btnHeader = "inline-flex min-h-11 shrink-0 items-center rounded-full bg-gradient-to-b from-accent-500 to-accent-600 px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]";
+export const btnHeader =
+  "inline-flex min-h-11 shrink-0 items-center rounded-full bg-gradient-to-b from-accent-500 to-accent-600 px-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]";
+
+/** Código do material (RE01, CA01, 3D01…): mesmo visual em todas as telas. */
+export function Codigo({ c, className = "" }: { c: string | null | undefined; className?: string }) {
+  if (!c) return null;
+  return <span className={`mr-1.5 inline-block rounded-md bg-white/10 px-1.5 py-px align-[1px] font-mono text-[0.8em] font-semibold tracking-wide text-stone-100 ${className}`}>{c}</span>;
+}

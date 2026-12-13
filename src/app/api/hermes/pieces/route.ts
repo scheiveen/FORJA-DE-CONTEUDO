@@ -3,7 +3,7 @@ import { stageOnSave } from "@/lib/revisor";
 import { bad, hermesRoute, isUuid, readJson } from "@/lib/hermes-api";
 import { normalizePieceInput, pickStage, STAGE_WAITING, zernioIds } from "@/lib/pieces";
 
-// GET /api/hermes/pieces?space=rush&from=ISO&to=ISO&stage=...&external_id=...
+// GET /api/hermes/pieces?space=rush&from=ISO&to=ISO&stage=...&external_id=...&codigo=RE01
 export const GET = hermesRoute(async (req, { db }) => {
   const url = new URL(req.url);
   let q = db.from("pieces").select("*, space:spaces(slug, name, timezone)").order("scheduled_at", { ascending: true, nullsFirst: false }).limit(200);
@@ -21,6 +21,8 @@ export const GET = hermesRoute(async (req, { db }) => {
   if (stage) q = q.eq("stage", stage);
   const ext = url.searchParams.get("external_id");
   if (ext) q = q.eq("external_id", ext);
+  const codigo = url.searchParams.get("codigo");
+  if (codigo) q = q.eq("codigo", codigo.trim().toUpperCase());
   const { data, error } = await q;
   if (error) return bad(error.message, 500);
   return Response.json({ pieces: data });

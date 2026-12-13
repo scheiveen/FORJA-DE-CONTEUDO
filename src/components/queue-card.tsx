@@ -5,7 +5,7 @@ import { NavIcon } from "./bottom-nav";
 import { useState, useTransition } from "react";
 import { approvePiece, requestAdjustment } from "@/app/(app)/actions";
 import type { ResolvedMedia } from "@/lib/media";
-import { Badge, btnGhost, btnPrimary, inputCls, StageChip } from "./ui";
+import { Badge, btnGhost, btnPrimary, inputCls, Codigo, StageChip } from "./ui";
 import { MediaPreview } from "./media-preview";
 import { ReviewPanel } from "./review-panel";
 import type { ReviewView } from "@/lib/reviews";
@@ -14,6 +14,7 @@ export type QueueItem = {
   id: string;
   title: string;
   hour: string;
+  codigo: string;
   spaceName: string;
   format: string;
   formatLabel: string;
@@ -70,6 +71,7 @@ export function QueueCard({ item, reviewOpen }: { item: QueueItem; reviewOpen?: 
       <MediaPreview media={item.media} cover={item.cover} ratio={item.format === "carrossel" ? "4/5" : "9/16"} />
 
       <Link href={`/pecas/${item.id}`} className="mt-3 line-clamp-3 break-words text-base font-semibold leading-snug" title={item.title}>
+        <Codigo c={item.codigo} />
         {item.title}
       </Link>
       {item.caption && (

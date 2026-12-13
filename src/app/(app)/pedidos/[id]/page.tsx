@@ -29,7 +29,7 @@ async function Pedido({ params }: { params: Promise<{ id: string }> }) {
   const space = r.space as unknown as { name: string; timezone: string } | null;
   const tz = space?.timezone ?? "America/Sao_Paulo";
   const [{ data: pieces }, sign] = await Promise.all([
-    r.piece_ids.length ? db.from("pieces").select("id, title, format, stage").in("id", r.piece_ids) : Promise.resolve({ data: [] as { id: string; title: string; format: string; stage: string }[] }),
+    r.piece_ids.length ? db.from("pieces").select("id, codigo, title, format, stage").in("id", r.piece_ids) : Promise.resolve({ data: [] as { id: string; codigo: string; title: string; format: string; stage: string }[] }),
     makeSigner(db, r.anexos),
   ]);
   const anexos = await Promise.all(r.anexos.map(async (a) => ({ ref: a, url: await sign(storagePath(a)) })));

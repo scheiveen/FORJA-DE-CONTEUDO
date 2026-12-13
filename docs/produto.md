@@ -12,6 +12,7 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 - **Espaço** — uma marca/perfil (seed: **Rush**). Tem lista ordenada de etapas, contas do Zernio (Instagram e YouTube) e fuso horário. Datas da peça são mostradas e enviadas ao Zernio no fuso do espaço.
 - **Etapas padrão** — Pauta → Roteiro → Revisão → Produção → Aguardando aprovação → Agendado → Publicado. Editáveis por espaço.
 - **Peça** — título, formato (reel, carrossel, short, story), plataformas (Instagram/YouTube), feed ou teste (trial reel), data/hora prevista, legenda, título do YouTube, capa, mídias em ordem, etapa, notas, histórico e ids dos posts no Zernio.
+- **Código** — toda peça tem um código curto que não muda: RE01 (reel), CA01 (carrossel), SH01 (short), ST01 (story), 3D01 e RCT01 (React). Aparece na Fila, Peças, Semana, Ajustes, Resultados, pedido, chat e notificações, e o Hermes busca por ele (`codigo=RE03`).
 - **Mídia** — URL `https://` externa ou arquivo no bucket privado `midias` do Supabase, gravado como `storage://<caminho>` e trocado por signed URL na hora de mostrar (1h) ou de mandar ao Zernio (7 dias).
 
 ## Telas

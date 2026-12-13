@@ -51,7 +51,7 @@ async function Semana({ searchParams }: { searchParams: SP }) {
 
   const { data, error } = await db
     .from("pieces")
-    .select("id, title, stage, format, mode, platforms, scheduled_at, space_id, adjustment_requested_at, approved_at, published_at, zernio_post_ids")
+    .select("id, codigo, title, stage, format, mode, platforms, scheduled_at, space_id, adjustment_requested_at, approved_at, published_at, zernio_post_ids")
     .gte("scheduled_at", from.toISOString())
     .lt("scheduled_at", to.toISOString())
     .order("scheduled_at");
@@ -60,7 +60,7 @@ async function Semana({ searchParams }: { searchParams: SP }) {
   const pieces: WeekPiece[] = data.flatMap((p) => {
     const s = bySpace.get(p.space_id);
     if (!s || !p.scheduled_at) return [];
-    return [{ id: p.id, title: p.title, stage: p.stage, format: p.format, mode: p.mode, platforms: p.platforms, scheduled_at: p.scheduled_at, spaceName: s.name, igAccount: s.zernio_instagram_account_id, adjustment: !!p.adjustment_requested_at, urgent: urgentLabel(p, now) }];
+    return [{ id: p.id, codigo: p.codigo, title: p.title, stage: p.stage, format: p.format, mode: p.mode, platforms: p.platforms, scheduled_at: p.scheduled_at, spaceName: s.name, igAccount: s.zernio_instagram_account_id, adjustment: !!p.adjustment_requested_at, urgent: urgentLabel(p, now) }];
   });
   const fmt = (d: string) => d.slice(8, 10) + "/" + d.slice(5, 7);
 

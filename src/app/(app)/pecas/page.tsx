@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge, ListSkeleton, Chip, Empty, PageHeader, btnHeader } from "@/components/ui";
+import { Badge, Codigo, ListSkeleton, Chip, Empty, PageHeader, btnHeader } from "@/components/ui";
 import { urgentLabel } from "@/lib/avisos";
 import { getSpaces } from "@/lib/data";
 import { FORMAT_LABEL } from "@/lib/pieces";
@@ -31,7 +31,7 @@ async function Lista({ searchParams }: { searchParams: SP }) {
   const db = await createClient();
   const spaces = await getSpaces(db);
   const selected = spaces.find((s) => s.slug === espaco) ?? null;
-  let q = db.from("pieces").select("id, title, space_id, stage, format, mode, platforms, scheduled_at, approved_at, published_at, zernio_post_ids").order("scheduled_at", { ascending: false, nullsFirst: true }).limit(200);
+  let q = db.from("pieces").select("id, codigo, title, space_id, stage, format, mode, platforms, scheduled_at, approved_at, published_at, zernio_post_ids").order("scheduled_at", { ascending: false, nullsFirst: true }).limit(200);
   if (selected) q = q.eq("space_id", selected.id);
   const { data: pieces, error } = await q;
   if (error) throw new Error(error.message);
@@ -59,7 +59,10 @@ async function Lista({ searchParams }: { searchParams: SP }) {
             <li key={p.id}>
               <Link href={`/pecas/${p.id}`} className="block px-3 py-3">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 break-words font-medium">{p.title}</span>
+                  <span className="min-w-0 break-words font-medium">
+                    <Codigo c={p.codigo} />
+                    {p.title}
+                  </span>
                   <span className="shrink-0 font-mono text-xs text-stone-400">{p.scheduled_at ? `${dayLabel(p.scheduled_at, tz)} ${hourLabel(p.scheduled_at, tz)}` : "sem data"}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1.5">

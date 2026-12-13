@@ -93,6 +93,7 @@ export async function savePiece(_prev: FormState, form: FormData): Promise<FormS
     media: mediaFromLines(String(form.get("media") ?? "")),
     stage: form.get("stage"),
     notes: form.get("notes"),
+    ...(id ? {} : { material: form.get("material") }),
   };
   const parsed = normalizePieceInput(raw, { partial: false, timezone: space.timezone, stages: space.stages });
   if (!parsed.ok) return { error: parsed.error };

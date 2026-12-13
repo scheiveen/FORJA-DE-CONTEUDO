@@ -17,7 +17,7 @@ describe("novidades", () => {
   it("gera eventos e notifica só os novos", () => {
     const { eventos } = novidades({
       ...base,
-      aguardando: [{ id: "p1", title: "Reel GPT", updated_at: "t1" }],
+      aguardando: [{ id: "p1", codigo: "RE07", title: "Reel GPT", updated_at: "t1" }],
       alertas: [{ id: "a1", mensagem: "Conta do TikTok desconectada" }],
       chat: [
         { id: "m2", autor: "hermes", texto: "Pronto", lida_pelo_hermes: false, lida_pelo_erick: false },
@@ -25,7 +25,7 @@ describe("novidades", () => {
       ],
     });
     expect(eventos.map((e) => e.id)).toEqual(["aprovar:p1:t1", "alerta:a1", "chat:m2"]);
-    expect(eventos[0]).toMatchObject({ corpo: "Reel GPT", url: "/pecas/p1" });
+    expect(eventos[0]).toMatchObject({ corpo: "RE07 · Reel GPT", url: "/pecas/p1" });
     expect(novosEventos(eventos, null)).toEqual([]);
     expect(novosEventos(eventos, new Set(["aprovar:p1:t1", "alerta:a1"])).map((e) => e.id)).toEqual(["chat:m2"]);
   });

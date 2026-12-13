@@ -5,6 +5,7 @@ import { addDays, localNaiveToUtc, toLocalNaive } from "./time";
 export type WeekPiece = {
   id: string;
   title: string;
+  codigo: string;
   stage: string;
   format: string;
   mode: string;

@@ -11,6 +11,7 @@ export function toQueueItem(p: PieceView, now: Date): QueueItem {
   return {
     id: p.id,
     title: p.title,
+    codigo: p.codigo,
     hour: p.scheduled_at ? hourLabel(p.scheduled_at, p.space.timezone) : "--:--",
     spaceName: p.space.name,
     format: p.format,

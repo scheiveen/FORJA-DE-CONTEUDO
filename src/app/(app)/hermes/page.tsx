@@ -30,14 +30,14 @@ async function Chat({ searchParams }: { searchParams: SP }) {
   const pieceIds = [...new Set([...msgs.map((m) => m.piece_id), isId(peca) ? peca : null].filter((v): v is string => !!v))];
   const requestIds = [...new Set([...msgs.map((m) => m.request_id), isId(pedido) ? pedido : null].filter((v): v is string => !!v))];
   const [{ data: pieces }, { data: requests }, sign] = await Promise.all([
-    pieceIds.length ? db.from("pieces").select("id, title, space_id").in("id", pieceIds) : Promise.resolve({ data: [] }),
+    pieceIds.length ? db.from("pieces").select("id, codigo, title, space_id").in("id", pieceIds) : Promise.resolve({ data: [] }),
     requestIds.length ? db.from("requests").select("id, titulo, workspace_id").in("id", requestIds) : Promise.resolve({ data: [] }),
     makeSigner(
       db,
       msgs.flatMap((m) => m.anexos),
     ),
   ]);
-  const pieceTitle = new Map((pieces ?? []).map((p) => [p.id, p.title]));
+  const pieceTitle = new Map((pieces ?? []).map((p) => [p.id, `${p.codigo} · ${p.title}`]));
   const requestTitle = new Map((requests ?? []).map((r) => [r.id, r.titulo]));
 
   const messages: ChatMsg[] = await Promise.all(
@@ -57,7 +57,7 @@ async function Chat({ searchParams }: { searchParams: SP }) {
 
   const piece = isId(peca) ? (pieces ?? []).find((p) => p.id === peca) : undefined;
   const request = !piece && isId(pedido) ? (requests ?? []).find((r) => r.id === pedido) : undefined;
-  const contexto = piece ? { tipo: "peca" as const, id: piece.id, titulo: piece.title } : request ? { tipo: "pedido" as const, id: request.id, titulo: request.titulo } : null;
+  const contexto = piece ? { tipo: "peca" as const, id: piece.id, titulo: `${piece.codigo} · ${piece.title}` } : request ? { tipo: "pedido" as const, id: request.id, titulo: request.titulo } : null;
   const spaceId = piece?.space_id ?? request?.workspace_id ?? null;
   const tz = spaces[0]?.timezone ?? "America/Sao_Paulo";
 

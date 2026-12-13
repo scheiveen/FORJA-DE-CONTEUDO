@@ -3,11 +3,12 @@ import { FORMAT_LABEL, PLATFORM_LABEL } from "@/lib/pieces";
 import { CATEGORIES, HIGHLIGHT_FACTOR, type summarize } from "@/lib/resultados";
 import { dayLabel } from "@/lib/time";
 import type { Format, Platform } from "@/lib/zernio";
-import { Badge, Empty } from "./ui";
+import { Badge, Codigo, Empty } from "./ui";
 
 export type ResultRow = {
   id: string;
   title: string;
+  codigo: string;
   format: string;
   mode: string;
   when: string | null;
@@ -64,7 +65,9 @@ function ResultsTable({ rows }: { rows: ResultRow[] }) {
                 {i === 0 && (
                   <>
                     <Link href={`/pecas/${p.id}`} className="block truncate font-medium" title={p.title}>
-                      {p.title}
+                      <Codigo c={p.codigo} />
+                      <Codigo c={p.codigo} />
+              {p.title}
                     </Link>
                     <span className="mt-0.5 flex flex-wrap gap-1">
                       {p.spaceName && <Badge>{p.spaceName}</Badge>}
@@ -133,6 +136,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                 <span className="w-6 shrink-0 text-right font-mono text-sm text-stone-500">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <Link href={`/pecas/${r.piece.id}`} className="block truncate font-medium">
+                    <Codigo c={r.piece.codigo} />
                     {r.piece.title}
                   </Link>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">

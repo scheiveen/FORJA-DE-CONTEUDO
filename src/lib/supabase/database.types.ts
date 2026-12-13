@@ -166,6 +166,22 @@ export type Database = {
           },
         ]
       }
+      material_counters: {
+        Row: {
+          prefixo: string
+          ultimo: number
+        }
+        ComputedFields: never
+        Insert: {
+          prefixo: string
+          ultimo?: number
+        }
+        Update: {
+          prefixo?: string
+          ultimo?: number
+        }
+        Relationships: []
+      }
       piece_events: {
         Row: {
           actor: string
@@ -349,11 +365,13 @@ export type Database = {
           adjustment_requested_at: string | null
           approved_at: string | null
           caption: string
+          codigo: string
           cover_url: string | null
           created_at: string
           external_id: string | null
           format: string
           id: string
+          material: string | null
           media: NonNullable<Json>
           mode: string
           notes: string | null
@@ -374,11 +392,13 @@ export type Database = {
           adjustment_requested_at?: string | null
           approved_at?: string | null
           caption?: string
+          codigo?: string
           cover_url?: string | null
           created_at?: string
           external_id?: string | null
           format?: string
           id?: string
+          material?: string | null
           media?: NonNullable<Json>
           mode?: string
           notes?: string | null
@@ -398,11 +418,13 @@ export type Database = {
           adjustment_requested_at?: string | null
           approved_at?: string | null
           caption?: string
+          codigo?: string
           cover_url?: string | null
           created_at?: string
           external_id?: string | null
           format?: string
           id?: string
+          material?: string | null
           media?: NonNullable<Json>
           mode?: string
           notes?: string | null
@@ -569,6 +591,8 @@ export type Database = {
     }
     Functions: {
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      material_prefixo: { Args: { fmt: string; mat: string }; Returns: string }
+      proximo_codigo: { Args: { prefixo: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
