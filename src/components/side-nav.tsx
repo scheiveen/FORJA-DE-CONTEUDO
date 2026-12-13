@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { LogoMark } from "./logo";
 import { NotificacoesBotao } from "./tempo-real";
 import { isActive, NAV_ITEMS, NavBadge, NavIcon, type NavBadges } from "./bottom-nav";
 
@@ -11,9 +12,7 @@ function Side({ path, space, badges = {} }: { path: string | null; space: string
   return (
     <aside className="glass fixed inset-y-3 left-3 z-20 hidden w-[232px] flex-col gap-5 !rounded-3xl px-3 py-5 lg:flex">
       <Link href="/" className="flex h-8 items-center gap-2.5 px-2">
-        <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-gradient-to-b from-accent-500 to-accent-600 text-[15px] font-bold text-white">
-          F
-        </span>
+        <LogoMark size={28} />
         <span className="text-[15px] font-bold tracking-[0.14em]">FORJA</span>
       </Link>
       <div className="space-y-1.5">
