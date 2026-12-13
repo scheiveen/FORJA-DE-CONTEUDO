@@ -25,7 +25,7 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
   return (
     <div className="grid grid-cols-1 gap-6 px-4 py-4 md:grid-cols-2 md:items-start">
       <div className="min-w-0 space-y-5">
-        <section className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
+        <section className="glass p-3">
           <RequestBadges r={r} />
           <h2 className="mt-2 break-words text-lg font-semibold leading-snug">{r.titulo}</h2>
           <p className="mt-1 text-xs text-stone-400">
@@ -41,7 +41,7 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
             <ul className="space-y-1 text-sm">
               {r.links.map((l) => (
                 <li key={l} className="min-w-0">
-                  <a href={l} target="_blank" rel="noreferrer" className="block truncate text-orange-300 underline underline-offset-2" title={l}>
+                  <a href={l} target="_blank" rel="noreferrer" className="block truncate text-accent-300 underline underline-offset-2" title={l}>
                     {l}
                   </a>
                 </li>
@@ -57,7 +57,7 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
               {anexos.map((a) => (
                 <li key={a.ref} className="min-w-0">
                   {a.url ? (
-                    <a href={a.url} target="_blank" rel="noreferrer" className="block truncate text-orange-300 underline underline-offset-2">
+                    <a href={a.url} target="_blank" rel="noreferrer" className="block truncate text-accent-300 underline underline-offset-2">
                       {a.ref.split("/").pop()}
                     </a>
                   ) : (
@@ -72,7 +72,7 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
         <section>
           <h3 className={h2}>Peças geradas</h3>
           {pieces.length ? (
-            <ul className="divide-y divide-stone-800 rounded-2xl border border-stone-800 bg-stone-900">
+            <ul className="divide-y divide-stone-800 glass">
               {pieces.map((p) => (
                 <li key={p.id}>
                   <Link href={`/pecas/${p.id}`} className="flex min-h-11 items-center gap-2 px-3 py-2">
@@ -109,7 +109,7 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
           {messages.length === 0 && <li className="text-sm text-stone-500">Sem mensagens ainda.</li>}
           {messages.map((m) => (
             <li key={m.id} className={`flex ${m.autor === "erick" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${m.autor === "erick" ? "rounded-br-sm bg-orange-500/20 text-orange-50" : "rounded-bl-sm bg-stone-800 text-stone-100"}`}>
+              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${m.autor === "erick" ? "rounded-br-sm bg-accent-500/20 text-accent-50" : "rounded-bl-sm bg-stone-800 text-stone-100"}`}>
                 <p className="whitespace-pre-wrap break-words">{m.texto}</p>
                 <p className="mt-1 text-right text-[10px] text-stone-400">
                   {m.autor === "erick" ? "Você" : "Hermes"} · {when(m.created_at)}

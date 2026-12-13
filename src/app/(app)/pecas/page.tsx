@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge, ListSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
+import { Badge, ListSkeleton, Chip, Empty, PageHeader, btnHeader } from "@/components/ui";
 import { urgentLabel } from "@/lib/avisos";
 import { getSpaces } from "@/lib/data";
 import { FORMAT_LABEL } from "@/lib/pieces";
@@ -14,7 +14,7 @@ export default function PecasPage({ searchParams }: { searchParams: SP }) {
   return (
     <main>
       <PageHeader title="Peças">
-        <Link href="/pecas/nova" className="shrink-0 rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold text-stone-950">
+        <Link href="/pecas/nova" className={btnHeader}>
           Nova
         </Link>
       </PageHeader>
@@ -51,7 +51,7 @@ async function Lista({ searchParams }: { searchParams: SP }) {
         ))}
       </div>
       {pieces.length === 0 && <Empty>Nenhuma peça ainda.</Empty>}
-      <ul className="divide-y divide-stone-800 rounded-2xl border border-stone-800 bg-stone-900">
+      <ul className="divide-y divide-stone-800 glass">
         {pieces.map((p) => {
           const s = bySpace.get(p.space_id);
           const tz = s?.timezone ?? "America/Sao_Paulo";

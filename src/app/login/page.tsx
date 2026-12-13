@@ -6,9 +6,9 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default function LoginPage({ searchParams }: { searchParams: SP }) {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-2xl border border-stone-800 bg-stone-900/60 p-6 sm:p-8">
+      <div className="w-full max-w-sm glass p-6 sm:p-8">
         <h1 className="text-3xl font-bold tracking-tight">
-          <span className="text-orange-500">FORJA</span>
+          <span className="text-accent-500">FORJA</span>
         </h1>
         <p className="mb-8 mt-1 text-sm text-stone-400">Painel da máquina de conteúdo.</p>
         <Suspense>

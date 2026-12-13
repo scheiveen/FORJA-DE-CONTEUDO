@@ -78,7 +78,7 @@ function ResultsTable({ rows }: { rows: ResultRow[] }) {
               <td className="truncate py-2 pr-3">
                 {m ? (
                   p.urls[m.platform] ? (
-                    <a href={p.urls[m.platform]} target="_blank" rel="noreferrer" className="text-orange-300 underline underline-offset-2">
+                    <a href={p.urls[m.platform]} target="_blank" rel="noreferrer" className="text-accent-300 underline underline-offset-2">
                       {PLATFORM_LABEL[m.platform as Platform] ?? m.platform}
                     </a>
                   ) : (
@@ -111,7 +111,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400">Mediana de views por formato</h2>
         <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {CATEGORIES.map(({ value, label }) => (
-            <div key={value} className="min-w-0 rounded-xl border border-stone-800 bg-stone-900 px-3 py-2">
+            <div key={value} className="min-w-0 glass rounded-[18px] px-3 py-2">
               <dt className="text-xs uppercase tracking-wide text-stone-400">{label}</dt>
               <dd className="font-mono text-lg font-semibold">{fmtNum(medians[value].median)}</dd>
               <dd className="text-xs text-stone-500">
@@ -127,9 +127,9 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
         {ranking.length === 0 ? (
           <Empty>Nenhuma peça com views neste período.</Empty>
         ) : (
-          <ol className="divide-y divide-stone-800 rounded-2xl border border-stone-800 bg-stone-900">
+          <ol className="divide-y divide-stone-800 glass">
             {ranking.map((r, i) => (
-              <li key={r.piece.id} className={`flex items-center gap-3 px-3 py-2.5 ${r.highlight ? "bg-orange-500/10" : ""}`}>
+              <li key={r.piece.id} className={`flex items-center gap-3 px-3 py-2.5 ${r.highlight ? "bg-accent-500/10" : ""}`}>
                 <span className="w-6 shrink-0 text-right font-mono text-sm text-stone-500">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <Link href={`/pecas/${r.piece.id}`} className="block truncate font-medium">
@@ -154,7 +154,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
         {inPeriod.length === 0 && <Empty>Nenhuma peça publicada neste período.</Empty>}
         {inPeriod.length > 0 && <ResultsTable rows={inPeriod} />}
         {inPeriod.map((p) => (
-          <article key={p.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3 lg:hidden">
+          <article key={p.id} className="glass p-3 lg:hidden">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
               {p.spaceName && <Badge>{p.spaceName}</Badge>}
               <Badge tone="sky">{FORMAT_LABEL[p.format as Format] ?? p.format}</Badge>
@@ -170,7 +170,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                 <div className="mb-1 flex items-center justify-between text-xs text-stone-400">
                   <span>{PLATFORM_LABEL[m.platform as Platform] ?? m.platform}</span>
                   {p.urls[m.platform] && (
-                    <a href={p.urls[m.platform]} target="_blank" rel="noreferrer" className="text-orange-300 underline underline-offset-2">
+                    <a href={p.urls[m.platform]} target="_blank" rel="noreferrer" className="text-accent-300 underline underline-offset-2">
                       abrir
                     </a>
                   )}

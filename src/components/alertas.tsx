@@ -10,24 +10,30 @@ export const alertHref = (a: Pick<AlertRow, "tipo" | "piece_id">) => (a.piece_id
 
 export function AlertStrip({ alerts }: { alerts: AlertRow[] }) {
   if (!alerts.length) return null;
-  const shown = alerts.slice(0, 3);
+  const [first] = alerts;
+  const more = alerts.length - 1;
   return (
-    <div role="alert" className="border-b border-red-500/40 bg-red-600/20 px-4 py-2 text-sm text-red-100">
-      <ul className="space-y-1">
-        {shown.map((a) => (
-          <li key={a.id} className="flex min-w-0 items-baseline gap-2">
-            <span className="shrink-0 font-semibold">{TIPO_ALERTA[a.tipo] ?? a.tipo}</span>
-            <Link href={alertHref(a)} className="min-w-0 truncate underline underline-offset-2" title={a.mensagem}>
-              {a.mensagem}
+    <div className="px-3 pt-3">
+      <div
+        role="alert"
+        className="flex min-h-[60px] items-center gap-2.5 rounded-[20px] border border-[rgba(255,140,140,0.35)] bg-[rgba(190,28,38,0.62)] py-2 pl-4 pr-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_28px_rgba(120,10,20,0.35)] backdrop-blur-xl"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+          <path d="M12 3l9.5 16.5h-19L12 3z" />
+          <path d="M12 10v4M12 17.5v.01" />
+        </svg>
+        <p className="min-w-0 flex-1 text-sm leading-snug">
+          <strong className="font-semibold">{TIPO_ALERTA[first.tipo] ?? first.tipo}:</strong> <span className="break-words text-[#FDE2E2]">{first.mensagem}</span>
+          {more > 0 && (
+            <Link href="/alertas" className="ml-1 whitespace-nowrap font-semibold underline underline-offset-2">
+              +{more} alerta{more > 1 ? "s" : ""}
             </Link>
-          </li>
-        ))}
-      </ul>
-      {alerts.length > shown.length && (
-        <Link href="/alertas" className="mt-1 inline-block text-xs underline underline-offset-2">
-          + {alerts.length - shown.length} alerta{alerts.length - shown.length > 1 ? "s" : ""} aberto{alerts.length - shown.length > 1 ? "s" : ""}
+          )}
+        </p>
+        <Link href={alertHref(first)} className="flex min-h-11 shrink-0 items-center rounded-full bg-white px-4 text-sm font-bold text-[#9F1D24]">
+          {first.tipo === "conta_desconectada" ? "Reconectar" : "Ver"}
         </Link>
-      )}
+      </div>
     </div>
   );
 }

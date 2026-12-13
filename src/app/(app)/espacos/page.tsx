@@ -28,7 +28,7 @@ async function Espacos() {
   return (
     <div className="max-w-3xl space-y-4 px-4 py-4">
       {spaces.map((s) => (
-        <details key={s.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
+        <details key={s.id} className="glass p-3">
           <summary className="cursor-pointer select-none">
             <span className="font-semibold">{s.name}</span>
             <span className="ml-2 text-xs text-stone-400">
@@ -53,7 +53,7 @@ async function Espacos() {
         </details>
       ))}
       <details className="rounded-2xl border border-dashed border-stone-700 p-3">
-        <summary className="cursor-pointer select-none font-semibold text-orange-300">+ Novo espaço</summary>
+        <summary className="cursor-pointer select-none font-semibold text-accent-300">+ Novo espaço</summary>
         <div className="mt-3">
           <SpaceForm initial={{ name: "", timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES, ig: "", yt: "", criteria: DEFAULT_CRITERIA, minScore: 7, reviewEnabled: true }} />
         </div>

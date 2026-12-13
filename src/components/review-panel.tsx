@@ -63,7 +63,7 @@ export function ReviewPanel({ pieceId, review, on, canRun, open }: { pieceId: st
                   <button
                     type="button"
                     onClick={(e) => seek(e.currentTarget, p.segundo!)}
-                    className="mr-1 rounded px-1 font-mono text-xs text-orange-300 underline underline-offset-2"
+                    className="mr-1 rounded px-1 font-mono text-xs text-accent-300 underline underline-offset-2"
                     title="Pular o vídeo para este ponto"
                   >
                     {fmtSec(p.segundo)}

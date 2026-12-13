@@ -3,24 +3,90 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const P = { strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", fill: "none", stroke: "currentColor" } as const;
+export const ICONS: Record<string, React.ReactNode> = {
+  fila: <path {...P} d="M4 6h16M4 12h16M4 18h10" />,
+  pedidos: (
+    <g {...P}>
+      <path d="M4 13l2.5-8h11L20 13v6H4v-6z" />
+      <path d="M4 13h5l1 2h4l1-2h5" />
+    </g>
+  ),
+  semana: (
+    <g {...P}>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M9 3v4M15 3v4" />
+    </g>
+  ),
+  ajustes: (
+    <g {...P}>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </g>
+  ),
+  pecas: (
+    <g {...P}>
+      <path d="M12 4l8 4-8 4-8-4 8-4z" />
+      <path d="M4 12l8 4 8-4M4 16l8 4 8-4" />
+    </g>
+  ),
+  resultados: <path {...P} d="M5 20V10M12 20V4M19 20v-7" />,
+  alertas: (
+    <g {...P}>
+      <path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" />
+      <path d="M10 20.5a2 2 0 004 0" />
+    </g>
+  ),
+  espacos: (
+    <g {...P}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </g>
+  ),
+  mais: (
+    <g fill="currentColor">
+      <circle cx="5" cy="12" r="1.7" />
+      <circle cx="12" cy="12" r="1.7" />
+      <circle cx="19" cy="12" r="1.7" />
+    </g>
+  ),
+};
+
+export function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
 export const NAV_ITEMS = [
-  { href: "/", label: "Fila", icon: "▶" },
-  { href: "/semana", label: "Semana", icon: "▤" },
-  { href: "/pedidos", label: "Pedidos", icon: "✉" },
-  { href: "/ajustes", label: "Ajustes", icon: "✎" },
-  { href: "/pecas", label: "Peças", icon: "▦" },
-  { href: "/resultados", label: "Resultados", icon: "▲" },
-  { href: "/alertas", label: "Alertas", icon: "!" },
-  { href: "/espacos", label: "Espaços", icon: "◎" },
+  { href: "/", label: "Fila", icon: "fila" },
+  { href: "/pedidos", label: "Pedidos", icon: "pedidos" },
+  { href: "/semana", label: "Semana", icon: "semana" },
+  { href: "/ajustes", label: "Ajustes", icon: "ajustes" },
+  { href: "/pecas", label: "Peças", icon: "pecas" },
+  { href: "/resultados", label: "Resultados", icon: "resultados" },
+  { href: "/alertas", label: "Alertas", icon: "alertas" },
+  { href: "/espacos", label: "Espaços", icon: "espacos" },
 ];
+/** No celular cabem 5: o resto fica em "Mais". */
+const MOBILE = ["/", "/pedidos", "/semana", "/resultados"];
+export const MORE_ITEMS = NAV_ITEMS.filter((it) => !MOBILE.includes(it.href));
 
 export type NavBadges = Record<string, number>;
 
-/** Bolinha com a contagem (ex.: pedidos aguardando o Erick). */
-export function NavBadge({ n }: { n: number | undefined }) {
+/** Contagem no menu: azul para trabalho, vermelho para alertas. */
+export function NavBadge({ n, href }: { n: number | undefined; href?: string }) {
   if (!n) return null;
   return (
-    <span className="min-w-4 rounded-full bg-orange-500 px-1 text-center text-[10px] font-bold leading-4 text-stone-950" aria-label={`${n} aguardando você`}>
+    <span
+      className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white ${href === "/alertas" ? "bg-[#B42318]" : "bg-gradient-to-b from-accent-500 to-accent-600"}`}
+      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : `${n} aguardando você`}
+    >
       {n > 99 ? "99+" : n}
     </span>
   );
@@ -31,21 +97,30 @@ export function isActive(href: string, path: string | null) {
 }
 
 function Nav({ active, badges = {} }: { active: string | null; badges?: NavBadges }) {
+  const items = [...NAV_ITEMS.filter((it) => MOBILE.includes(it.href)), { href: "/mais", label: "Mais", icon: "mais" }];
+  const moreOn = active === "/mais" || MORE_ITEMS.some((it) => isActive(it.href, active));
+  const alerts = badges["/alertas"] ?? 0;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t lg:hidden border-stone-800 bg-stone-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto grid max-w-2xl grid-cols-8">
-        {NAV_ITEMS.map((it) => {
-          const on = isActive(it.href, active);
+    <nav aria-label="Navegação principal" className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 lg:hidden">
+      <ul className="mx-auto grid h-[68px] max-w-xl grid-cols-5 rounded-full border border-white/12 bg-[rgba(24,24,28,0.55)] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-[28px] backdrop-saturate-[180%]">
+        {items.map((it) => {
+          const on = it.href === "/mais" ? moreOn : isActive(it.href, active);
           return (
-            <li key={it.href}>
-              <Link href={it.href} className={`flex min-h-11 flex-col items-center gap-0.5 px-0.5 py-2.5 text-[10px] ${on ? "text-orange-400" : "text-stone-400"}`}>
-                <span className="relative text-base leading-none">
-                  <span aria-hidden>{it.icon}</span>
-                  <span className="absolute -right-3 -top-1.5">
-                    <NavBadge n={badges[it.href]} />
+            <li key={it.href} className="min-w-0">
+              <Link
+                href={it.href}
+                aria-current={on ? "page" : undefined}
+                className={`relative flex h-full flex-col items-center justify-center gap-1 rounded-full text-[11px] font-semibold ${on ? "bg-accent-500/20 text-white" : "text-stone-400"}`}
+              >
+                <NavIcon name={it.icon} size={24} />
+                <span className="max-w-full truncate px-1">{it.label}</span>
+                {it.href === "/mais" ? (
+                  alerts > 0 && <span aria-label={`${alerts} alerta(s) aberto(s)`} className="absolute left-[calc(50%+8px)] top-2 size-[9px] rounded-full border-2 border-[#111113] bg-[#F04848]" />
+                ) : (
+                  <span className="absolute left-[calc(50%+6px)] top-1">
+                    <NavBadge n={badges[it.href]} href={it.href} />
                   </span>
-                </span>
-                <span className="max-w-full truncate">{it.label}</span>
+                )}
               </Link>
             </li>
           );

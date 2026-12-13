@@ -39,7 +39,7 @@ async function Ajustes() {
           const s = bySpace.get(p.space_id);
           const tz = s?.timezone ?? "America/Sao_Paulo";
           return (
-            <article key={p.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
+            <article key={p.id} className="glass p-3">
               <div className="mb-1 flex flex-wrap items-center gap-1.5">
                 {s && <Badge>{s.name}</Badge>}
                 <Badge tone="red">{p.stage}</Badge>

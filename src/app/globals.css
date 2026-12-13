@@ -1,17 +1,39 @@
 @import "tailwindcss";
 
+/* Design system FORJA: liquid glass sobre fundo escuro, Inter, destaque azul. */
 :root {
-  --background: #0c0a09;
-  --foreground: #f5f5f4;
-  --accent: #f97316;
+  --background: #0b0b0c;
+  --foreground: #f5f5f5;
+  --accent: #2e6bff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  /* destaque (ação, ativo, link) */
+  --color-accent-200: #c9d8ff;
+  --color-accent-300: #8fb0ff;
+  --color-accent-400: #5b8cff;
+  --color-accent-500: #2e6bff;
+  --color-accent-600: #2257e8;
+  /* neutros: texto em zinco, superfícies em vidro translúcido */
+  --color-stone-100: #f5f5f5;
+  --color-stone-200: #e4e4e7;
+  --color-stone-300: #d4d4d8;
+  --color-stone-400: #a1a1aa;
+  --color-stone-500: #71717a;
+  --color-stone-600: #52525b;
+  --color-stone-700: rgb(255 255 255 / 0.16);
+  --color-stone-800: rgb(255 255 255 / 0.08);
+  --color-stone-900: rgb(255 255 255 / 0.06);
+  --color-stone-950: #0b0b0c;
+  /* atenção (prazo) */
+  --color-warn: #ffd33f;
 }
 
 html,
@@ -22,8 +44,44 @@ body {
 }
 
 body {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(720px 560px at 0% 0%, rgb(46 107 255 / 0.3), transparent 70%),
+    radial-gradient(620px 520px at 100% 30%, rgb(124 92 255 / 0.2), transparent 70%),
+    radial-gradient(680px 560px at 0% 68%, rgb(20 160 200 / 0.14), transparent 70%),
+    radial-gradient(640px 520px at 100% 100%, rgb(46 107 255 / 0.2), transparent 70%),
+    var(--background);
+  background-attachment: fixed;
+}
+
+/* títulos: Inter Display semibold */
+h1,
+h2,
+.display {
+  font-variation-settings: "opsz" 32;
+  letter-spacing: -0.015em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #8fb0ff;
+  outline-offset: 2px;
+}
+
+/* superfície de vidro: translúcida, desfoque, borda de luz no topo */
+@utility glass {
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 22px;
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 12px 32px rgb(0 0 0 / 0.28);
 }
 
 /* carrossel com swipe: scroll-snap nativo, sem barra visível */

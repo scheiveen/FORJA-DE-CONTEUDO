@@ -68,7 +68,7 @@ export function stageTone(stage: string, adjustment: boolean) {
       Roteiro: "border-violet-500/50 bg-violet-500/15 text-violet-100",
       "Revisão": "border-amber-500/50 bg-amber-500/15 text-amber-100",
       "Produção": "border-sky-500/50 bg-sky-500/15 text-sky-100",
-      "Aguardando aprovação": "border-orange-500/60 bg-orange-500/20 text-orange-100",
+      "Aguardando aprovação": "border-accent-500/60 bg-accent-500/20 text-accent-100",
       Agendado: "border-emerald-500/50 bg-emerald-500/15 text-emerald-100",
       Publicado: "border-teal-400/40 bg-teal-400/10 text-teal-100",
     }[stage] ?? "border-stone-600 bg-stone-800 text-stone-200"

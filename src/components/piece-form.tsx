@@ -98,7 +98,7 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
             ["youtube", "YouTube"],
           ].map(([v, l]) => (
             <label key={v} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="platforms" value={v} defaultChecked={initial.platforms.includes(v)} className="h-5 w-5 accent-orange-500" />
+              <input type="checkbox" name="platforms" value={v} defaultChecked={initial.platforms.includes(v)} className="h-5 w-5 accent-accent-500" />
               {l}
             </label>
           ))}

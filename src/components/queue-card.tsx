@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { approvePiece, requestAdjustment } from "@/app/(app)/actions";
 import type { ResolvedMedia } from "@/lib/media";
-import { Badge, btnGhost, btnPrimary, inputCls } from "./ui";
+import { Badge, btnGhost, btnPrimary, inputCls, StageChip } from "./ui";
 import { MediaPreview } from "./media-preview";
 import { ReviewPanel } from "./review-panel";
 import type { ReviewView } from "@/lib/reviews";
@@ -53,17 +53,17 @@ export function QueueCard({ item, reviewOpen }: { item: QueueItem; reviewOpen?: 
     });
 
   return (
-    <article className="flex h-full w-full min-w-0 flex-col rounded-2xl border border-stone-800 bg-stone-900 p-3" data-piece={item.id}>
+    <article className="flex h-full w-full min-w-0 flex-col glass p-3" data-piece={item.id}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 font-mono text-base font-semibold text-orange-400">{item.hour}</span>
-        {item.urgent && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">⏰ {item.urgent}</span>}
+        <span className="mr-1 tabular text-base font-semibold text-stone-100">{item.hour}</span>
+        {item.urgent && <span className="inline-flex h-6 items-center gap-1 rounded-full bg-warn px-2.5 text-xs font-bold text-stone-950">⏱ {item.urgent}</span>}
         <Badge>{item.spaceName}</Badge>
         <Badge tone="sky">{item.formatLabel}</Badge>
         {item.platforms.map((p) => (
           <Badge key={p}>{p === "instagram" ? "IG" : "YT"}</Badge>
         ))}
         {item.mode === "trial" && <Badge tone="orange">Teste</Badge>}
-        <Badge tone={item.done ? "green" : item.adjustmentNote ? "red" : "stone"}>{item.stage}</Badge>
+        <StageChip stage={item.stage} />
       </div>
 
       <MediaPreview media={item.media} cover={item.cover} ratio={item.format === "carrossel" ? "4/5" : "9/16"} />

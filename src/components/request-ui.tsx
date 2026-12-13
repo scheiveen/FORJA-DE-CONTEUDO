@@ -37,7 +37,7 @@ export function RequestBadges({ r }: { r: Pick<RequestRow, "tipo" | "status" | "
 
 export function RequestCard({ r }: { r: RequestRow }) {
   return (
-    <Link href={`/pedidos/${r.id}`} className="block min-w-0 rounded-2xl border border-stone-800 bg-stone-900 p-3 hover:border-stone-700">
+    <Link href={`/pedidos/${r.id}`} className="block min-w-0 glass p-3 hover:border-stone-700">
       <RequestBadges r={r} />
       <p className="mt-1.5 line-clamp-2 break-words font-semibold" title={r.titulo}>
         {r.titulo}

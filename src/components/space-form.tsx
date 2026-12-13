@@ -45,7 +45,7 @@ export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
         <textarea id={`stages-${p}`} name="stages" defaultValue={initial.stages.join("\n")} rows={7} className={inputCls} />
       </div>
       <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input type="checkbox" name="review_enabled" defaultChecked={initial.reviewEnabled} className="size-5 accent-orange-500" />
+        <input type="checkbox" name="review_enabled" defaultChecked={initial.reviewEnabled} className="size-5 accent-accent-500" />
         Revisor ligado (peça em Revisão espera o parecer do Hermes)
       </label>
       <div>

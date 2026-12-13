@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { RequestCard, type RequestRow } from "@/components/request-ui";
-import { Empty, ListSkeleton, PageHeader } from "@/components/ui";
+import { Empty, ListSkeleton, PageHeader, btnHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
 import { STATUSES } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ export default function PedidosPage() {
   return (
     <main>
       <PageHeader title="Pedidos">
-        <Link href="/pedidos/novo" className="flex min-h-11 shrink-0 items-center rounded-lg bg-orange-500 px-3 text-sm font-semibold text-stone-950">
+        <Link href="/pedidos/novo" className={btnHeader}>
           + Novo pedido
         </Link>
       </PageHeader>
