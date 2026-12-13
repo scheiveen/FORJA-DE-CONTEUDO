@@ -7,8 +7,12 @@ import { SideNav } from "./side-nav";
 // uma consulta por requisição para os dois menus: espaços e pedidos esperando o Erick
 const navData = cache(async () => {
   const db = await createClient();
-  const [spaces, { count }] = await Promise.all([getSpaces(db), db.from("requests").select("id", { count: "exact", head: true }).eq("status", "aguardando_erick")]);
-  return { spaces: spaces.map(({ slug, name }) => ({ slug, name })), badges: { "/pedidos": count ?? 0 } };
+  const [spaces, { count }, { count: alerts }] = await Promise.all([
+    getSpaces(db),
+    db.from("requests").select("id", { count: "exact", head: true }).eq("status", "aguardando_erick"),
+    db.from("alerts").select("id", { count: "exact", head: true }).is("resolvido_em", null),
+  ]);
+  return { spaces: spaces.map(({ slug, name }) => ({ slug, name })), badges: { "/pedidos": count ?? 0, "/alertas": alerts ?? 0 } };
 });
 
 export async function SideNavWithSpaces() {

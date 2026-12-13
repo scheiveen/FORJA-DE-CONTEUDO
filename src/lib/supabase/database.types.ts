@@ -14,6 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      alerts: {
+        Row: {
+          criado_em: string
+          id: string
+          mensagem: string
+          notificado: boolean
+          piece_id: string | null
+          referencia: string
+          resolvido_em: string | null
+          tipo: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: string
+          mensagem: string
+          notificado?: boolean
+          piece_id?: string | null
+          referencia: string
+          resolvido_em?: string | null
+          tipo: string
+          workspace_id: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          mensagem?: string
+          notificado?: boolean
+          piece_id?: string | null
+          referencia?: string
+          resolvido_em?: string | null
+          tipo?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alerts_piece_id_fkey"
+            columns: ["piece_id"]
+            isOneToOne: false
+            referencedRelation: "pieces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alerts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       allowed_emails: {
         Row: {
           email: string

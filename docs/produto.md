@@ -38,6 +38,10 @@ Erick cria o pedido → `na_fila`. Hermes lê `GET /api/hermes/requests?status=n
 
 Peça que o Hermes manda para a etapa **Revisão** é criticada por outro modelo (Gemini) com os critérios do espaço, editáveis em Espaços, e uma nota mínima (padrão 7). Nota boa → Aguardando aprovação. Nota baixa → volta para Produção com os problemas e sugestões como ajuste. O parecer aparece no card da Fila e no detalhe da peça, com **Revisar de novo**. Sem `GEMINI_API_KEY` o revisor fica desligado e a peça segue direto.
 
+## Alertas de saúde
+
+De hora em hora (Hermes) e 1x/dia (Vercel) a FORJA confere no Zernio as contas conectadas, os posts que falharam nas últimas 24h e os agendados atrasados há mais de 15 min. Alerta aberto aparece numa faixa vermelha no topo de todas as telas, com link para a peça ou para Espaços; o histórico fica em **Alertas**. O alerta se resolve sozinho quando o problema some, e o Hermes avisa no Telegram.
+
 ## Fluxo
 
 1. Hermes cria a peça (`POST /api/hermes/pieces`) com mídias → etapa **Aguardando aprovação**.

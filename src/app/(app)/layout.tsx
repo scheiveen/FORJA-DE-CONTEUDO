@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AlertasBar } from "@/components/alertas";
 import { AvisosBar, AvisosBarSkeleton } from "@/components/avisos-bar";
 import { BottomNavStatic } from "@/components/bottom-nav";
 import { SideNavStatic } from "@/components/side-nav";
@@ -12,6 +13,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SideNavWithSpaces />
       </Suspense>
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col md:max-w-none lg:max-w-[1200px]">
+        <Suspense>
+          <AlertasBar />
+        </Suspense>
         <Suspense fallback={<AvisosBarSkeleton />}>
           <AvisosBar />
         </Suspense>

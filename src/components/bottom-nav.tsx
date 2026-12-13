@@ -10,6 +10,7 @@ export const NAV_ITEMS = [
   { href: "/ajustes", label: "Ajustes", icon: "✎" },
   { href: "/pecas", label: "Peças", icon: "▦" },
   { href: "/resultados", label: "Resultados", icon: "▲" },
+  { href: "/alertas", label: "Alertas", icon: "!" },
   { href: "/espacos", label: "Espaços", icon: "◎" },
 ];
 
@@ -32,7 +33,7 @@ export function isActive(href: string, path: string | null) {
 function Nav({ active, badges = {} }: { active: string | null; badges?: NavBadges }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t lg:hidden border-stone-800 bg-stone-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto grid max-w-2xl grid-cols-7">
+      <ul className="mx-auto grid max-w-2xl grid-cols-8">
         {NAV_ITEMS.map((it) => {
           const on = isActive(it.href, active);
           return (

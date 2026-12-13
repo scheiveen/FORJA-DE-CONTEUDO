@@ -47,7 +47,7 @@ Roteiro de teste no celular (ou DevTools em 390px):
 | `SUPABASE_SECRET_KEY` | app (Vercel, servidor) | API do Hermes, cron, signed URLs (`sb_secret_`) |
 | `ZERNIO_API_KEY` | app (Vercel, servidor) | Aprovar → POST /posts; cancelar no Pedir ajuste; cron de métricas. Vazia hoje. |
 | `GEMINI_API_KEY` | app (Vercel, servidor) | Revisor (Gemini). Vazia = revisor desligado: peça em Revisão segue direto para aprovação. |
-| `CRON_SECRET` | app (Vercel) | protege `/api/cron/metricas` (a Vercel manda `Authorization: Bearer $CRON_SECRET`) |
+| `CRON_SECRET` | app (Vercel) e Hermes | protege `/api/cron/metricas` e `/api/cron/saude` (a Vercel manda `Authorization: Bearer $CRON_SECRET`) |
 | `SUPABASE_ACCESS_TOKEN` | só local | Management API (migrations, tipos). Não vai para a Vercel. |
 | `FORJA_HERMES_TOKEN` | só Hermes/local | Bearer da API do Hermes. O app não lê; valida pelo sha256 em `api_tokens`. |
 
@@ -188,6 +188,34 @@ curl -s -H "$H" "$B/api/hermes/revisoes?aprovado=false"
 ```
 
 Custo estimado por revisão (preço do `gemini-3.8-flash` em https://aistudio.google.com/docs/pricing, consultado em 13/12/2026: US$ 0,75 por 1M tokens de entrada e US$ 3,75 por 1M de saída até 31/12/2026; US$ 1,50 e US$ 7,50 a partir de 01/01/2027). Vídeo com áudio ≈ 100 tokens/s (https://aistudio.google.com/docs/video-understanding). Reel de 60 s ≈ 7 mil tokens de entrada + até 2 mil de saída (com raciocínio) ≈ **US$ 0,013** hoje, **US$ 0,026** em 2027. Carrossel de 7 slides sai mais barato. O upload pela File API não é cobrado.
+
+### Alertas de saúde — `GET /api/cron/saude` e `/api/hermes/alertas`
+
+`/api/cron/saude` (mesmo `CRON_SECRET` das métricas) consulta o Zernio e abre alertas por espaço:
+
+- `conta_desconectada`: conta do Instagram/YouTube do espaço com `needsReconnect`, `canPost: false`, `status: "error"` ou que sumiu, em `GET /v1/accounts/health` (https://docs.zernio.com/accounts/get-all-accounts-health).
+- `post_falhou`: `GET /v1/posts?status=failed&updatedSince=<24h atrás>` (https://docs.zernio.com/posts/list-posts).
+- `post_atrasado`: `GET /v1/posts?status=scheduled&toDate=<agora>`, com horário passado há mais de 15 min e ainda não publicado.
+
+Não abre dois alertas iguais (índice único por espaço + tipo + referência enquanto aberto) e marca `resolvido_em` sozinho quando a condição some. Se uma consulta ao Zernio falhar, os alertas daquele tipo ficam como estão. Os alertas abertos aparecem numa faixa vermelha no topo de todas as telas; o histórico fica em **Alertas** no menu.
+
+**Agenda:** na Vercel Hobby o cron é diário, então o `vercel.json` chama `/api/cron/saude` 1x/dia (11:00 UTC) como garantia. Quem chama **de hora em hora é o Hermes**:
+
+```bash
+curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/saude
+# {"opened":1,"resolved":0,"open":1,"errors":[]}
+```
+
+Para o Hermes avisar no Telegram (token normal do Hermes):
+
+```bash
+curl -s -H "$H" "$B/api/hermes/alertas?notificado=false"
+# {"alertas":[{"id","workspace_id","tipo","mensagem","referencia","piece_id","criado_em","resolvido_em","notificado":false,"space":{"slug","name"},"piece":{"title"}}]}
+# filtro opcional: aberto=true|false
+
+curl -s -H "$H" -X POST $B/api/hermes/alertas/<id>/notificado
+# {"alerta":{..., "notificado":true}}
+```
 
 ### Cron de métricas — `GET /api/cron/metricas`
 
