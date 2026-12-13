@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { saveSpace, type FormState } from "@/app/(app)/actions";
 import { btnPrimary, inputCls, labelCls } from "./ui";
 
-export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string };
+export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string; criteria: string; minScore: number };
 
 export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSpace, null);
@@ -43,6 +43,18 @@ export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
           Etapas (uma por linha, na ordem)
         </label>
         <textarea id={`stages-${p}`} name="stages" defaultValue={initial.stages.join("\n")} rows={7} className={inputCls} />
+      </div>
+      <div>
+        <label className={labelCls} htmlFor={`crit-${p}`}>
+          Critérios do revisor (um por linha)
+        </label>
+        <textarea id={`crit-${p}`} name="review_criteria" defaultValue={initial.criteria} rows={9} className={inputCls} placeholder="Vazio usa os critérios padrão" />
+      </div>
+      <div>
+        <label className={labelCls} htmlFor={`min-${p}`}>
+          Nota mínima para seguir à aprovação (0 a 10)
+        </label>
+        <input id={`min-${p}`} name="review_min_score" type="number" min={0} max={10} step={0.5} defaultValue={initial.minScore} className={inputCls} />
       </div>
       <button type="submit" disabled={pending} className={`${btnPrimary} w-full`}>
         {pending ? "Salvando…" : initial.id ? "Salvar espaço" : "Criar espaço"}

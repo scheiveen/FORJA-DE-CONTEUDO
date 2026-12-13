@@ -1,6 +1,18 @@
-import { addEvent } from "@/lib/data";
+import { after } from "next/server";
+import { addEvent, type DB } from "@/lib/data";
+import { runReview } from "@/lib/review-flow";
+import { getReviewer } from "@/lib/revisor";
+import { STAGE_REVIEW } from "@/lib/revisor/decide";
 import { bad, hermesRoute, isUuid, readJson } from "@/lib/hermes-api";
 import { normalizePieceInput, pickStage, STAGE_WAITING, zernioIds } from "@/lib/pieces";
+
+// a revisão roda depois da resposta (after), dentro do limite de 60 s da Vercel Hobby
+export const maxDuration = 60;
+
+// shortcut: duas atualizações seguidas da mesma peça em Revisão disparam duas revisões; a segunda vê a etapa já mudada e só registra o parecer. Trocar por fila se o Hermes passar a mandar rajadas.
+function reviewLater(db: DB, piece: { id: string; stage: string }) {
+  if (piece.stage === STAGE_REVIEW) after(() => runReview(db, piece.id, getReviewer()).then(() => undefined));
+}
 
 // GET /api/hermes/pieces?space=rush&from=ISO&to=ISO&stage=...&external_id=...
 export const GET = hermesRoute(async (req, { db }) => {
@@ -73,6 +85,7 @@ export const POST = hermesRoute(async (req, { db }) => {
     if (error) return bad(error.message, 500);
     await addEvent(db, existing.id, "updated", typeof body.message === "string" ? body.message : "Atualizada pelo Hermes", { fields: Object.keys(parsed.value) }, "hermes");
     if (resolve && existing.adjustment_requested_at) await addEvent(db, existing.id, "adjustment_resolved", "Ajuste resolvido pelo Hermes", {}, "hermes");
+    reviewLater(db, data);
     const scheduled = Object.keys(zernioIds(existing.zernio_post_ids));
     return Response.json({
       piece: data,
@@ -89,5 +102,6 @@ export const POST = hermesRoute(async (req, { db }) => {
     .single();
   if (error) return bad(error.code === "23505" ? "Já existe peça com esse external_id neste espaço" : error.message, error.code === "23505" ? 409 : 500);
   await addEvent(db, data.id, "created", typeof body.message === "string" ? body.message : "Criada pelo Hermes", {}, "hermes");
+  reviewLater(db, data);
   return Response.json({ piece: data, created: true }, { status: 201 });
 });

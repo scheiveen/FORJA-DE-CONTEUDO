@@ -46,6 +46,7 @@ Roteiro de teste no celular (ou DevTools em 390px):
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | app (Vercel) | chave pública (`sb_publishable_`) |
 | `SUPABASE_SECRET_KEY` | app (Vercel, servidor) | API do Hermes, cron, signed URLs (`sb_secret_`) |
 | `ZERNIO_API_KEY` | app (Vercel, servidor) | Aprovar → POST /posts; cancelar no Pedir ajuste; cron de métricas. Vazia hoje. |
+| `GEMINI_API_KEY` | app (Vercel, servidor) | Revisor (Gemini). Vazia = revisor desligado: peça em Revisão segue direto para aprovação. |
 | `CRON_SECRET` | app (Vercel) | protege `/api/cron/metricas` (a Vercel manda `Authorization: Bearer $CRON_SECRET`) |
 | `SUPABASE_ACCESS_TOKEN` | só local | Management API (migrations, tipos). Não vai para a Vercel. |
 | `FORJA_HERMES_TOKEN` | só Hermes/local | Bearer da API do Hermes. O app não lê; valida pelo sha256 em `api_tokens`. |
@@ -162,6 +163,31 @@ Crie a peça antes (`POST /api/hermes/pieces`) e mande o `id` dela. A peça tem 
 curl -s -H "$H" -H "$J" -X POST $B/api/hermes/requests/<id>/pieces -d '{"piece_id":"<id da peça>"}'
 # {"request":{..., "piece_ids":["<id da peça>"]}}
 ```
+
+### Revisor — parecer de outro modelo antes da aprovação
+
+Quando o Hermes cria ou atualiza uma peça (`POST /api/hermes/pieces`, contrato igual) e ela fica na etapa **Revisão**, a FORJA responde na hora e, em seguida (`after()`, mesma função, limite de 60 s), manda para o Gemini (`gemini-3.8-flash`) o vídeo com áudio (pela File API) ou as imagens do carrossel, a legenda e os critérios do espaço (Espaços → Critérios do revisor). O parecer vai para `piece_reviews` (nota 0–10, aprovado, problemas `[{tipo, descricao}]`, sugestões, resumo, tokens usados).
+
+- Aprovado **e** nota ≥ mínimo do espaço (padrão 7) → **Aguardando aprovação**.
+- Senão → **Produção** com os motivos como ajuste pedido: aparecem em `GET /api/hermes/ajustes` (`adjustment_note`). Corrija e mande de novo com `stage: "Revisão"` e `resolve_adjustment: true`.
+- Falha do provedor (tempo, cota) → parecer com `status: "erro"`, a peça fica em Revisão. Chame `/revisar` (abaixo) ou use **Revisar de novo** no painel; o vídeo já enviado ao Gemini é reaproveitado por até 47 h.
+- Sem `GEMINI_API_KEY` → a peça em Revisão segue direto para aprovação e o painel mostra "Revisor desligado".
+
+Revisar agora, esperando o resultado (útil para vídeo grande, ou para repetir depois de um erro):
+
+```bash
+curl -s -H "$H" -X POST $B/api/hermes/pieces/<id>/revisar
+# {"status":"aprovado|reprovado|erro|desligado","message":"Nota 8,5/10 · aprovada.","piece":{"id","stage","adjustment_note"},"review":{...}}
+```
+
+Pareceres (mais recentes primeiro; filtros `piece_id` e `aprovado`):
+
+```bash
+curl -s -H "$H" "$B/api/hermes/revisoes?aprovado=false"
+# {"reviews":[{"piece_id","status","nota","aprovado","problemas":[{"tipo","descricao"}],"sugestoes":[],"resumo","erro","min_score","model","created_at","piece":{"title","stage"}}]}
+```
+
+Custo estimado por revisão (preço do `gemini-3.8-flash` em https://aistudio.google.com/docs/pricing, consultado em 13/12/2026: US$ 0,75 por 1M tokens de entrada e US$ 3,75 por 1M de saída até 31/12/2026; US$ 1,50 e US$ 7,50 a partir de 01/01/2027). Vídeo com áudio ≈ 100 tokens/s (https://aistudio.google.com/docs/video-understanding). Reel de 60 s ≈ 7 mil tokens de entrada + até 2 mil de saída (com raciocínio) ≈ **US$ 0,013** hoje, **US$ 0,026** em 2027. Carrossel de 7 slides sai mais barato. O upload pela File API não é cobrado.
 
 ### Cron de métricas — `GET /api/cron/metricas`
 

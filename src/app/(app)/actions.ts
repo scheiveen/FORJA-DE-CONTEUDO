@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { approvePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
+import { runReview } from "@/lib/review-flow";
+import { getReviewer } from "@/lib/revisor";
 import { isStatus, normalizeRequestInput, statusAfterErickReply } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { deleteZernioPost } from "@/lib/zernio";
@@ -144,6 +146,8 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
     stages: stagesFromText(String(form.get("stages") ?? "")),
     zernio_instagram_account_id: String(form.get("ig") ?? "").trim() || null,
     zernio_youtube_account_id: String(form.get("yt") ?? "").trim() || null,
+    review_criteria: String(form.get("review_criteria") ?? "").trim() || null,
+    review_min_score: Math.min(10, Math.max(0, Number(String(form.get("review_min_score") ?? "7").replace(",", ".")) || 0)),
   };
   if (id) {
     const { error } = await supabase.from("spaces").update(row).eq("id", id);
@@ -214,4 +218,12 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+/** "Revisar de novo": roda o revisor na hora e aplica a etapa se a peça ainda está antes da aprovação. */
+export async function rerunReview(pieceId: string): Promise<ApproveResult> {
+  const supabase = await db();
+  const r = await runReview(supabase, pieceId, getReviewer(), { force: true, actor: "erick" });
+  refresh();
+  return { ok: r.status === "aprovado" || r.status === "reprovado", message: r.message };
 }

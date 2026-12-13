@@ -7,6 +7,8 @@ import { getSpaces, toViews } from "@/lib/data";
 import { parseMedia } from "@/lib/media";
 import { zernioIds } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
+import { latestReviews } from "@/lib/reviews";
+import { reviewerEnabled } from "@/lib/revisor";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, hourLabel, toLocalNaive } from "@/lib/time";
 
@@ -49,14 +51,14 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
     db.from("piece_events").select("*").eq("piece_id", id).order("created_at", { ascending: false }).limit(100),
   ]);
   if (!piece) notFound();
-  const [view] = await toViews(db, [piece], spaces);
+  const [[view], reviews] = await Promise.all([toViews(db, [piece], spaces), latestReviews(db, [piece.id])]);
   const tz = view.space.timezone;
   const ids = zernioIds(piece.zernio_post_ids);
 
   return (
     <div className="grid grid-cols-1 gap-6 px-4 py-4 md:grid-cols-2 md:items-start">
       <div className="min-w-0 space-y-2 md:sticky md:top-16">
-        <QueueCard item={toQueueItem(view, new Date())} />
+        <QueueCard item={{ ...toQueueItem(view, new Date()), review: reviews.get(piece.id) ?? null, reviewerOn: reviewerEnabled() }} reviewOpen />
 
         {Object.keys(ids).length > 0 && (
           <p className="break-all text-xs text-stone-400">

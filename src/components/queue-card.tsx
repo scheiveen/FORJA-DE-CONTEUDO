@@ -6,6 +6,8 @@ import { approvePiece, requestAdjustment } from "@/app/(app)/actions";
 import type { ResolvedMedia } from "@/lib/media";
 import { Badge, btnGhost, btnPrimary, inputCls } from "./ui";
 import { MediaPreview } from "./media-preview";
+import { ReviewPanel } from "./review-panel";
+import type { ReviewView } from "@/lib/reviews";
 
 export type QueueItem = {
   id: string;
@@ -24,9 +26,11 @@ export type QueueItem = {
   scheduled: boolean; // já tem post no Zernio para todas as plataformas
   done: boolean; // etapa Agendado/Publicado
   urgent: string | null; // não aprovada e sai em menos de 2h
+  review?: ReviewView | null; // último parecer do revisor
+  reviewerOn?: boolean; // undefined = tela não mostra o revisor
 };
 
-export function QueueCard({ item }: { item: QueueItem }) {
+export function QueueCard({ item, reviewOpen }: { item: QueueItem; reviewOpen?: boolean }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [askOpen, setAskOpen] = useState(false);
@@ -73,7 +77,13 @@ export function QueueCard({ item }: { item: QueueItem }) {
           <p className="mt-1 whitespace-pre-wrap break-words">{item.caption}</p>
         </details>
       )}
-      {item.adjustmentNote && <p className="mt-2 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-200">Ajuste pedido: {item.adjustmentNote}</p>}
+      {item.adjustmentNote && (
+        <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-200">
+          {/* o parecer completo já aparece logo abaixo */}
+          {item.review && item.adjustmentNote.startsWith("Revisor (") ? "Ajuste pedido pelo revisor (detalhes abaixo)." : `Ajuste pedido: ${item.adjustmentNote}`}
+        </p>
+      )}
+      {item.reviewerOn !== undefined && <ReviewPanel pieceId={item.id} review={item.review ?? null} on={item.reviewerOn} canRun={!item.scheduled && !item.done} open={reviewOpen} />}
 
       {/* rodapé: no desktop os botões ficam alinhados na base de cards de alturas diferentes */}
       <div className="mt-auto">

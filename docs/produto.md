@@ -34,6 +34,10 @@ No topo de todas as telas: **X aguardando aprovação hoje** (etapa Aguardando a
 
 Erick cria o pedido → `na_fila`. Hermes lê `GET /api/hermes/requests?status=na_fila`, muda para `em_producao`, pergunta o que precisar (`aguardando_erick` + mensagem), cria a peça pela API de peças e vincula com `/pieces`, e fecha com `concluido`. Resposta do Erick em `aguardando_erick` devolve o pedido para `em_producao`. Tabelas `requests` e `request_messages` (migration `20261213000001_pedidos.sql`, RLS pela allowlist).
 
+## Revisor (segunda IA)
+
+Peça que o Hermes manda para a etapa **Revisão** é criticada por outro modelo (Gemini) com os critérios do espaço, editáveis em Espaços, e uma nota mínima (padrão 7). Nota boa → Aguardando aprovação. Nota baixa → volta para Produção com os problemas e sugestões como ajuste. O parecer aparece no card da Fila e no detalhe da peça, com **Revisar de novo**. Sem `GEMINI_API_KEY` o revisor fica desligado e a peça segue direto.
+
 ## Fluxo
 
 1. Hermes cria a peça (`POST /api/hermes/pieces`) com mídias → etapa **Aguardando aprovação**.

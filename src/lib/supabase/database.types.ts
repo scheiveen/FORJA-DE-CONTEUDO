@@ -151,6 +151,75 @@ export type Database = {
           },
         ]
       }
+      piece_reviews: {
+        Row: {
+          aprovado: boolean | null
+          created_at: string
+          criteria: string | null
+          duration_ms: number | null
+          erro: string | null
+          id: string
+          min_score: number | null
+          model: string
+          nota: number | null
+          piece_id: string
+          problemas: NonNullable<Json>
+          provider: string
+          provider_files: NonNullable<Json>
+          resumo: string | null
+          status: string
+          sugestoes: NonNullable<Json>
+          usage: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          aprovado?: boolean | null
+          created_at?: string
+          criteria?: string | null
+          duration_ms?: number | null
+          erro?: string | null
+          id?: string
+          min_score?: number | null
+          model: string
+          nota?: number | null
+          piece_id: string
+          problemas?: NonNullable<Json>
+          provider: string
+          provider_files?: NonNullable<Json>
+          resumo?: string | null
+          status: string
+          sugestoes?: NonNullable<Json>
+          usage?: NonNullable<Json>
+        }
+        Update: {
+          aprovado?: boolean | null
+          created_at?: string
+          criteria?: string | null
+          duration_ms?: number | null
+          erro?: string | null
+          id?: string
+          min_score?: number | null
+          model?: string
+          nota?: number | null
+          piece_id?: string
+          problemas?: NonNullable<Json>
+          provider?: string
+          provider_files?: NonNullable<Json>
+          resumo?: string | null
+          status?: string
+          sugestoes?: NonNullable<Json>
+          usage?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "piece_reviews_piece_id_fkey"
+            columns: ["piece_id"]
+            isOneToOne: false
+            referencedRelation: "pieces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pieces: {
         Row: {
           adjustment_note: string | null
@@ -331,6 +400,8 @@ export type Database = {
           id: string
           name: string
           position: number
+          review_criteria: string | null
+          review_min_score: number
           slug: string
           stages: string[]
           timezone: string
@@ -343,6 +414,8 @@ export type Database = {
           id?: string
           name: string
           position?: number
+          review_criteria?: string | null
+          review_min_score?: number
           slug: string
           stages?: string[]
           timezone?: string
@@ -354,6 +427,8 @@ export type Database = {
           id?: string
           name?: string
           position?: number
+          review_criteria?: string | null
+          review_min_score?: number
           slug?: string
           stages?: string[]
           timezone?: string
