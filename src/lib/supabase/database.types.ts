@@ -211,6 +211,7 @@ export type Database = {
           duration_ms: number | null
           erro: string | null
           id: string
+          medidas: NonNullable<Json>
           min_score: number | null
           model: string
           nota: number | null
@@ -219,9 +220,11 @@ export type Database = {
           provider: string
           provider_files: NonNullable<Json>
           resumo: string | null
+          revisor: string | null
           status: string
           sugestoes: NonNullable<Json>
           usage: NonNullable<Json>
+          versao: string | null
         }
         ComputedFields: never
         Insert: {
@@ -231,17 +234,20 @@ export type Database = {
           duration_ms?: number | null
           erro?: string | null
           id?: string
+          medidas?: NonNullable<Json>
           min_score?: number | null
-          model: string
+          model?: string
           nota?: number | null
           piece_id: string
           problemas?: NonNullable<Json>
-          provider: string
+          provider?: string
           provider_files?: NonNullable<Json>
           resumo?: string | null
-          status: string
+          revisor?: string | null
+          status?: string
           sugestoes?: NonNullable<Json>
           usage?: NonNullable<Json>
+          versao?: string | null
         }
         Update: {
           aprovado?: boolean | null
@@ -250,6 +256,7 @@ export type Database = {
           duration_ms?: number | null
           erro?: string | null
           id?: string
+          medidas?: NonNullable<Json>
           min_score?: number | null
           model?: string
           nota?: number | null
@@ -258,9 +265,11 @@ export type Database = {
           provider?: string
           provider_files?: NonNullable<Json>
           resumo?: string | null
+          revisor?: string | null
           status?: string
           sugestoes?: NonNullable<Json>
           usage?: NonNullable<Json>
+          versao?: string | null
         }
         Relationships: [
           {
@@ -453,6 +462,7 @@ export type Database = {
           name: string
           position: number
           review_criteria: string | null
+          review_enabled: boolean
           review_min_score: number
           slug: string
           stages: string[]
@@ -467,6 +477,7 @@ export type Database = {
           name: string
           position?: number
           review_criteria?: string | null
+          review_enabled?: boolean
           review_min_score?: number
           slug: string
           stages?: string[]
@@ -480,6 +491,7 @@ export type Database = {
           name?: string
           position?: number
           review_criteria?: string | null
+          review_enabled?: boolean
           review_min_score?: number
           slug?: string
           stages?: string[]

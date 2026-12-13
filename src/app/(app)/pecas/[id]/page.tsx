@@ -8,7 +8,6 @@ import { parseMedia } from "@/lib/media";
 import { zernioIds } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
 import { latestReviews } from "@/lib/reviews";
-import { reviewerEnabled } from "@/lib/revisor";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, hourLabel, toLocalNaive } from "@/lib/time";
 
@@ -58,7 +57,7 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="grid grid-cols-1 gap-6 px-4 py-4 md:grid-cols-2 md:items-start">
       <div className="min-w-0 space-y-2 md:sticky md:top-16">
-        <QueueCard item={{ ...toQueueItem(view, new Date()), review: reviews.get(piece.id) ?? null, reviewerOn: reviewerEnabled() }} reviewOpen />
+        <QueueCard item={{ ...toQueueItem(view, new Date()), review: reviews.get(piece.id) ?? null, reviewerOn: view.space.review_enabled }} reviewOpen />
 
         {Object.keys(ids).length > 0 && (
           <p className="break-all text-xs text-stone-400">

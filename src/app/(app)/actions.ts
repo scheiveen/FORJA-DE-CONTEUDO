@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import { approvePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
-import { runReview } from "@/lib/review-flow";
-import { getReviewer } from "@/lib/revisor";
+import { sendBackToReview } from "@/lib/review-flow";
 import { isStatus, normalizeRequestInput, statusAfterErickReply } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { deleteZernioPost } from "@/lib/zernio";
@@ -111,7 +110,10 @@ export async function savePiece(_prev: FormState, form: FormData): Promise<FormS
     }
     if (sync.status === "block") return { error: sync.message };
 
-    const { error } = await supabase.from("pieces").update({ ...value, space_id: space.id }).eq("id", id);
+    const { error } = await supabase
+      .from("pieces")
+      .update({ ...value, space_id: space.id })
+      .eq("id", id);
     if (error) return { error: error.message };
     await addEvent(supabase, id, "updated", "Editada no painel");
     if (sync.status === "done") for (const e of sync.events) await addEvent(supabase, id, e.kind, e.message, e.data);
@@ -147,6 +149,7 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
     zernio_instagram_account_id: String(form.get("ig") ?? "").trim() || null,
     zernio_youtube_account_id: String(form.get("yt") ?? "").trim() || null,
     review_criteria: String(form.get("review_criteria") ?? "").trim() || null,
+    review_enabled: form.get("review_enabled") === "on",
     review_min_score: Math.min(10, Math.max(0, Number(String(form.get("review_min_score") ?? "7").replace(",", ".")) || 0)),
   };
   if (id) {
@@ -168,7 +171,11 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
 
 export async function createRequest(_prev: FormState, form: FormData): Promise<FormState> {
   const supabase = await db();
-  const { data: space } = await supabase.from("spaces").select("id, timezone").eq("id", String(form.get("space_id") ?? "")).maybeSingle();
+  const { data: space } = await supabase
+    .from("spaces")
+    .select("id, timezone")
+    .eq("id", String(form.get("space_id") ?? ""))
+    .maybeSingle();
   if (!space) return { error: "Escolha um espaço." };
   const parsed = normalizeRequestInput(
     {
@@ -220,10 +227,15 @@ export async function signOut() {
   redirect("/login");
 }
 
-/** "Revisar de novo": roda o revisor na hora e aplica a etapa se a peça ainda está antes da aprovação. */
-export async function rerunReview(pieceId: string): Promise<ApproveResult> {
+/** "Revisar de novo": devolve a peça para Revisão; o Hermes revisa e manda o parecer. */
+export async function requestReview(pieceId: string): Promise<ApproveResult> {
   const supabase = await db();
-  const r = await runReview(supabase, pieceId, getReviewer(), { force: true, actor: "erick" });
+  const { data: piece } = await supabase.from("pieces").select("zernio_post_ids, space:spaces(stages, review_enabled)").eq("id", pieceId).maybeSingle();
+  if (!piece) return { ok: false, message: "Peça não encontrada." };
+  const space = piece.space as unknown as { stages: string[]; review_enabled: boolean };
+  if (!space.review_enabled) return { ok: false, message: "Revisor desligado neste espaço (Espaços)." };
+  if (Object.keys(zernioIds(piece.zernio_post_ids)).length) return { ok: false, message: "Peça já está no Zernio; cancele o agendamento antes." };
+  await sendBackToReview(supabase, pieceId, space.stages);
   refresh();
-  return { ok: r.status === "aprovado" || r.status === "reprovado", message: r.message };
+  return { ok: true, message: "Devolvida para Revisão. O Hermes manda o novo parecer." };
 }
