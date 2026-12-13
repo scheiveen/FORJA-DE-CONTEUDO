@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { approvePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
+import { isStatus, normalizeRequestInput, statusAfterErickReply } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { deleteZernioPost } from "@/lib/zernio";
 
@@ -157,6 +158,56 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
   if (error) return { error: error.code === "23505" ? `Já existe um espaço com o endereço "${slug}".` : error.message };
   refresh();
   return { ok: `Espaço ${name} criado.` };
+}
+
+// ---------------------------------------------------------------- pedidos
+
+export async function createRequest(_prev: FormState, form: FormData): Promise<FormState> {
+  const supabase = await db();
+  const { data: space } = await supabase.from("spaces").select("id, timezone").eq("id", String(form.get("space_id") ?? "")).maybeSingle();
+  if (!space) return { error: "Escolha um espaço." };
+  const parsed = normalizeRequestInput(
+    {
+      tipo: form.get("tipo"),
+      titulo: form.get("titulo"),
+      briefing: form.get("briefing"),
+      links: String(form.get("links") ?? ""),
+      anexos: String(form.get("anexos") ?? ""),
+      horario_desejado: form.get("horario_desejado"),
+      urgente: form.get("urgente"),
+    },
+    space.timezone,
+  );
+  if (!parsed.ok) return { error: parsed.error };
+  const { data, error } = await supabase
+    .from("requests")
+    .insert({ ...parsed.value, workspace_id: space.id })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
+  redirect(`/pedidos/${data.id}`);
+}
+
+export async function replyRequest(requestId: string, texto: string): Promise<ApproveResult> {
+  const text = texto.trim();
+  if (!text) return { ok: false, message: "Escreva a resposta." };
+  const supabase = await db();
+  const { data: req } = await supabase.from("requests").select("id, status").eq("id", requestId).maybeSingle();
+  if (!req) return { ok: false, message: "Pedido não encontrado." };
+  const { error } = await supabase.from("request_messages").insert({ request_id: requestId, autor: "erick", texto: text.slice(0, 20000) });
+  if (error) return { ok: false, message: error.message };
+  const next = statusAfterErickReply(req.status);
+  if (next) await supabase.from("requests").update({ status: next }).eq("id", requestId);
+  refresh();
+  return { ok: true, message: next ? "Respondido. O pedido voltou para Em produção." : "Respondido." };
+}
+
+export async function setRequestStatus(requestId: string, form: FormData) {
+  const status = form.get("status");
+  if (!isStatus(status)) return;
+  const supabase = await db();
+  await supabase.from("requests").update({ status }).eq("id", requestId);
+  refresh();
 }
 
 export async function signOut() {

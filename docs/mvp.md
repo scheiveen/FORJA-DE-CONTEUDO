@@ -126,6 +126,43 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/metricas -d '{"platfor
 # ou {"metrics":[{...instagram},{...youtube}]}
 ```
 
+### Pedidos — `GET /api/hermes/requests`
+
+Pedidos que o Erick faz no painel (Pedidos → + Novo pedido). Urgentes primeiro, depois os mais antigos. Cada um traz `space`, `messages` (conversa em ordem) e `anexos_urls` (signed URLs de 6h dos `anexos` `storage://`, na mesma ordem; `null` se o arquivo sumiu).
+
+```bash
+curl -s -H "$H" "$B/api/hermes/requests?status=na_fila"
+# filtros: status (um ou vários: na_fila,em_producao), space (slug)
+# {"requests":[{"id","workspace_id","tipo","titulo","briefing","links":[],"anexos":[],"anexos_urls":[],"horario_desejado","prioridade","status","piece_ids":[],"space":{"slug","name","timezone"},"messages":[{"autor","texto","created_at"}]}]}
+```
+
+`tipo`: `reel_noticia|carrossel|3d|react|copy|outro`. `prioridade`: `normal|urgente`. `status`: `na_fila → em_producao → aguardando_erick ⇄ em_producao → concluido` (ou `cancelado`). Quando o Erick responde um pedido em `aguardando_erick`, ele volta sozinho para `em_producao`.
+
+### Mudar status do pedido — `POST /api/hermes/requests/:id/status`
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/requests/<id>/status -d '{"status":"em_producao"}'
+# com mensagem junto (vai para a conversa como Hermes):
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/requests/<id>/status -d '{"status":"aguardando_erick","message":"Prefere comparar preço ou benchmark?"}'
+# {"request":{...}} · 400 status inválido · 404 pedido não existe
+```
+
+### Mensagem no pedido — `POST /api/hermes/requests/:id/messages`
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/requests/<id>/messages -d '{"texto":"Fiz a v1, está na Fila."}'
+# 201 {"message":{"id","request_id","autor":"hermes","texto","created_at"}}
+```
+
+### Vincular peça gerada — `POST /api/hermes/requests/:id/pieces`
+
+Crie a peça antes (`POST /api/hermes/pieces`) e mande o `id` dela. A peça tem que ser do mesmo espaço do pedido (409 se não for). Repetir o mesmo `piece_id` não duplica.
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/requests/<id>/pieces -d '{"piece_id":"<id da peça>"}'
+# {"request":{..., "piece_ids":["<id da peça>"]}}
+```
+
 ### Cron de métricas — `GET /api/cron/metricas`
 
 ```bash

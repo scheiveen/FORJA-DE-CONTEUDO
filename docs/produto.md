@@ -24,10 +24,15 @@ No topo de todas as telas: **X aguardando aprovação hoje** (etapa Aguardando a
 | --- | --- |
 | **Fila** (home) | Peças com data no período (Hoje, Amanhã, Semana), filtro por espaço. Card por horário com player de vídeo ou carrossel com swipe, legenda, **Aprovar** e **Pedir ajuste**. |
 | **Semana** | 7 dias a partir de hoje (← → navega), peças de todos os espaços. Cor por etapa, ícone por formato e feed/teste; tocar abre a peça. Grade dia × hora a partir de 768px, lista por dia no celular. Alerta quando dois posts do mesmo Instagram ficam a menos de 1h. |
+| **Pedidos** | Trabalho para o Hermes: **+ Novo pedido** (tipo, espaço, briefing, links, anexos no Storage, horário desejado, urgente). Lista por status (Aguardando Erick primeiro; concluídos e cancelados recolhidos). Detalhe com a conversa com o Hermes, campo de resposta, mudança de status e link para as peças geradas. Badge no menu com os pedidos em `aguardando_erick`. |
 | **Ajustes** | Ajustes pedidos e ainda não resolvidos (o mesmo que o Hermes lê em `GET /api/hermes/ajustes`). |
 | **Peças** | Lista por espaço, criar e editar peça (com upload para o Storage), histórico. |
 | **Resultados** | Filtro por espaço e período (7, 14, 30 dias). Mediana de views por formato (Reel, Carrossel, Teste = reel trial, Short), ranking por views (soma IG + YT) com ★ para quem passou de 2× a mediana do formato, e o card de cada peça: views, alcance, comentários, salvamentos, retenção e curtidas. Só usa `piece_metrics`. |
 | **Espaços** | Editar/criar espaços (nome, fuso, contas Zernio, etapas). Botão Sair. |
+
+## Pedidos (entrada de trabalho)
+
+Erick cria o pedido → `na_fila`. Hermes lê `GET /api/hermes/requests?status=na_fila`, muda para `em_producao`, pergunta o que precisar (`aguardando_erick` + mensagem), cria a peça pela API de peças e vincula com `/pieces`, e fecha com `concluido`. Resposta do Erick em `aguardando_erick` devolve o pedido para `em_producao`. Tabelas `requests` e `request_messages` (migration `20261213000001_pedidos.sql`, RLS pela allowlist).
 
 ## Fluxo
 

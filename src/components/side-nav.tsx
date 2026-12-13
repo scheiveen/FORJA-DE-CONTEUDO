@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { isActive, NAV_ITEMS } from "./bottom-nav";
+import { isActive, NAV_ITEMS, NavBadge, type NavBadges } from "./bottom-nav";
 
 type SpaceLite = { slug: string; name: string };
 
-function Side({ path, space }: { path: string | null; space: string | null }) {
+function Side({ path, space, badges = {} }: { path: string | null; space: string | null; badges?: NavBadges }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-56 flex-col border-r border-stone-800 bg-stone-950 lg:flex">
       <div className="border-b border-stone-800 px-5 py-4">
@@ -30,7 +30,8 @@ function Side({ path, space }: { path: string | null; space: string | null }) {
                   <span aria-hidden className="w-4 text-center">
                     {it.icon}
                   </span>
-                  {it.label}
+                  <span className="flex-1">{it.label}</span>
+                  <NavBadge n={badges[it.href]} />
                 </Link>
               </li>
             );
@@ -42,11 +43,11 @@ function Side({ path, space }: { path: string | null; space: string | null }) {
 }
 
 /** Barra lateral do desktop (≥ 1024px). Espaço ativo = ?espaco= da página, ou o único espaço, ou "Todos". */
-export function SideNav({ spaces }: { spaces: SpaceLite[] }) {
+export function SideNav({ spaces, badges }: { spaces: SpaceLite[]; badges?: NavBadges }) {
   const path = usePathname();
   const slug = useSearchParams().get("espaco");
   const space = spaces.find((s) => s.slug === slug)?.name ?? (spaces.length === 1 ? spaces[0].name : "Todos os espaços");
-  return <Side path={path} space={space} />;
+  return <Side path={path} space={space} badges={badges} />;
 }
 
 export function SideNavStatic() {

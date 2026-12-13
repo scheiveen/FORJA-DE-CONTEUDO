@@ -2,8 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { savePiece, type FormState } from "@/app/(app)/actions";
-import { createClient } from "@/lib/supabase/client";
-import { MEDIA_BUCKET, STORAGE_PREFIX } from "@/lib/media";
+import { uploadToStorage } from "@/lib/upload";
 import { btnGhost, btnPrimary, inputCls, labelCls } from "./ui";
 
 export type SpaceOption = { id: string; name: string; slug: string; stages: string[]; timezone: string };
@@ -33,18 +32,15 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
 
   async function upload(files: FileList | null, target: "media" | "cover") {
     if (!files?.length || !space) return;
-    const supabase = createClient();
     const added: string[] = [];
     for (const f of Array.from(files)) {
       setUploading(`Enviando ${f.name}…`);
-      const safe = f.name.normalize("NFD").replace(/[^\w.-]+/g, "-");
-      const path = `${space.slug}/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID().slice(0, 8)}-${safe}`;
-      const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, f, { contentType: f.type, upsert: false });
-      if (error) {
-        setUploading(`Erro: ${error.message}`);
+      const r = await uploadToStorage(f, space.slug);
+      if (!r.ok) {
+        setUploading(`Erro: ${r.error}`);
         return;
       }
-      added.push(STORAGE_PREFIX + path);
+      added.push(r.ref);
     }
     setUploading(null);
     if (target === "cover") setCover(added[0]);

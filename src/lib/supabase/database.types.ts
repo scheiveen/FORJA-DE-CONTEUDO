@@ -235,6 +235,96 @@ export type Database = {
           },
         ]
       }
+      request_messages: {
+        Row: {
+          autor: string
+          created_at: string
+          id: string
+          request_id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor: string
+          created_at?: string
+          id?: string
+          request_id: string
+          texto: string
+        }
+        Update: {
+          autor?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      requests: {
+        Row: {
+          anexos: string[]
+          briefing: string
+          created_at: string
+          horario_desejado: string | null
+          id: string
+          links: string[]
+          piece_ids: string[]
+          prioridade: string
+          status: string
+          tipo: string
+          titulo: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          anexos?: string[]
+          briefing?: string
+          created_at?: string
+          horario_desejado?: string | null
+          id?: string
+          links?: string[]
+          piece_ids?: string[]
+          prioridade?: string
+          status?: string
+          tipo: string
+          titulo: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          anexos?: string[]
+          briefing?: string
+          created_at?: string
+          horario_desejado?: string | null
+          id?: string
+          links?: string[]
+          piece_ids?: string[]
+          prioridade?: string
+          status?: string
+          tipo?: string
+          titulo?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requests_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spaces: {
         Row: {
           created_at: string
