@@ -104,6 +104,68 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          anexos: string[]
+          autor: string
+          created_at: string
+          id: string
+          lida_pelo_erick: boolean
+          lida_pelo_hermes: boolean
+          piece_id: string | null
+          request_id: string | null
+          texto: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          anexos?: string[]
+          autor: string
+          created_at?: string
+          id?: string
+          lida_pelo_erick?: boolean
+          lida_pelo_hermes?: boolean
+          piece_id?: string | null
+          request_id?: string | null
+          texto: string
+          workspace_id: string
+        }
+        Update: {
+          anexos?: string[]
+          autor?: string
+          created_at?: string
+          id?: string
+          lida_pelo_erick?: boolean
+          lida_pelo_hermes?: boolean
+          piece_id?: string | null
+          request_id?: string | null
+          texto?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_piece_id_fkey"
+            columns: ["piece_id"]
+            isOneToOne: false
+            referencedRelation: "pieces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       piece_events: {
         Row: {
           actor: string

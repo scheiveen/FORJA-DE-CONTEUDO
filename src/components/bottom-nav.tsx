@@ -31,6 +31,7 @@ export const ICONS: Record<string, React.ReactNode> = {
       <path d="M4 12l8 4 8-4M4 16l8 4 8-4" />
     </g>
   ),
+  hermes: <path {...P} d="M5 18.5V7a2 2 0 012-2h10a2 2 0 012 2v7a2 2 0 01-2 2H8.5L5 18.5zM9 10h6M9 13h4" />,
   resultados: <path {...P} d="M5 20V10M12 20V4M19 20v-7" />,
   alertas: (
     <g {...P}>
@@ -66,6 +67,7 @@ export function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
 export const NAV_ITEMS = [
   { href: "/", label: "Fila", icon: "fila" },
   { href: "/pedidos", label: "Pedidos", icon: "pedidos" },
+  { href: "/hermes", label: "Hermes", icon: "hermes" },
   { href: "/semana", label: "Semana", icon: "semana" },
   { href: "/ajustes", label: "Ajustes", icon: "ajustes" },
   { href: "/pecas", label: "Peças", icon: "pecas" },
@@ -74,7 +76,7 @@ export const NAV_ITEMS = [
   { href: "/espacos", label: "Espaços", icon: "espacos" },
 ];
 /** No celular cabem 5: o resto fica em "Mais". */
-const MOBILE = ["/", "/pedidos", "/semana", "/resultados"];
+const MOBILE = ["/", "/pedidos", "/hermes", "/semana"];
 export const MORE_ITEMS = NAV_ITEMS.filter((it) => !MOBILE.includes(it.href));
 
 export type NavBadges = Record<string, number>;
@@ -85,7 +87,7 @@ export function NavBadge({ n, href }: { n: number | undefined; href?: string }) 
   return (
     <span
       className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white ${href === "/alertas" ? "bg-[#B42318]" : "bg-gradient-to-b from-accent-500 to-accent-600"}`}
-      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : `${n} aguardando você`}
+      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : href === "/hermes" ? `${n} resposta(s) nova(s) do Hermes` : `${n} aguardando você`}
     >
       {n > 99 ? "99+" : n}
     </span>
@@ -99,7 +101,7 @@ export function isActive(href: string, path: string | null) {
 function Nav({ active, badges = {} }: { active: string | null; badges?: NavBadges }) {
   const items = [...NAV_ITEMS.filter((it) => MOBILE.includes(it.href)), { href: "/mais", label: "Mais", icon: "mais" }];
   const moreOn = active === "/mais" || MORE_ITEMS.some((it) => isActive(it.href, active));
-  const alerts = badges["/alertas"] ?? 0;
+  const alerts = MORE_ITEMS.reduce((n, it) => n + (badges[it.href] ?? 0), 0);
   return (
     <nav aria-label="Navegação principal" className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 lg:hidden">
       <ul className="mx-auto grid h-[68px] max-w-xl grid-cols-5 rounded-full border border-white/12 bg-[rgba(24,24,28,0.55)] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_14px_36px_rgba(0,0,0,0.45)] backdrop-blur-[28px] backdrop-saturate-[180%]">
@@ -115,7 +117,7 @@ function Nav({ active, badges = {} }: { active: string | null; badges?: NavBadge
                 <NavIcon name={it.icon} size={24} />
                 <span className="max-w-full truncate px-1">{it.label}</span>
                 {it.href === "/mais" ? (
-                  alerts > 0 && <span aria-label={`${alerts} alerta(s) aberto(s)`} className="absolute left-[calc(50%+8px)] top-2 size-[9px] rounded-full border-2 border-[#111113] bg-[#F04848]" />
+                  alerts > 0 && <span aria-label={`${alerts} pendência(s) em Mais`} className="absolute left-[calc(50%+8px)] top-2 size-[9px] rounded-full border-2 border-[#111113] bg-[#F04848]" />
                 ) : (
                   <span className="absolute left-[calc(50%+6px)] top-1">
                     <NavBadge n={badges[it.href]} href={it.href} />

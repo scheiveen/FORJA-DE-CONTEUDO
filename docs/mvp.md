@@ -228,6 +228,30 @@ curl -s -H "$H" -X POST $B/api/hermes/alertas/<id>/notificado
 # {"alerta":{..., "notificado":true}}
 ```
 
+### Chat — `GET/POST /api/hermes/chat` e `POST /api/hermes/chat/lidas`
+
+Conversa livre do Erick com o Hermes (tela **Hermes**), opcionalmente sobre uma peça ou um pedido. Sem tempo real: o Hermes consulta as não lidas (ex.: a cada 1 min), marca como lidas e responde. Enquanto a última mensagem do Erick não for lida, o painel mostra "Hermes vai responder em ~1–3 min". Tabela `chat_messages` (migration `20261213000005_chat.sql`).
+
+```bash
+# mensagens do Erick ainda não lidas, com o contexto (peça: título, etapa, legenda, mídias assinadas por 6h; pedido: título, status, briefing, links)
+curl -s -H "$H" "$B/api/hermes/chat?nao_lidas=true"
+# {"messages":[{"id","workspace_id","autor":"erick","texto","piece_id","request_id","anexos","anexos_urls","lida_pelo_hermes":false,"created_at",
+#   "space":{"slug","name"},"piece":{"id","title","stage","format","caption","scheduled_at","media":[{"ref","type","url"}]}|null,"request":{"id","titulo","tipo","status","briefing","links"}|null}]}
+# sem nao_lidas: as últimas 200 mensagens (as duas pontas). Filtro opcional: space=rush
+
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/chat/lidas -d '{"ids":["<id>","<id>"]}'
+# {"lidas":["<id>","<id>"]} · 400 ids vazios ou inválidos
+
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/chat -d '{"texto":"Troquei o gancho, a v2 está na Fila.","piece_id":"<id da peça>"}'
+# campos: texto (obrigatório), piece_id?, request_id?, workspace? (slug), anexos? (["storage://..."])
+# espaço: workspace → o da peça/pedido → o primeiro espaço
+# 201 {"message":{...,"autor":"hermes"}} · 400 texto vazio / id inválido · 404 peça, pedido ou espaço não existe
+```
+
+### Atualização e notificações do painel
+
+O painel consulta `GET /api/painel/novidades` (sessão do Erick, não é do Hermes) a cada 10 s com a aba visível e a cada 30 s em segundo plano. Se algo mudou (etapa de peça, pedido, alerta, chat), a tela se atualiza sozinha. Com a aba em segundo plano, o aparelho mostra notificação de: peça em Aguardando aprovação, pedido em `aguardando_erick`, alerta novo e resposta do Hermes. Ativar em **Mais** (celular) ou no rodapé da barra lateral. No iPhone só funciona com a FORJA adicionada à Tela de Início. Com o app fechado não chega nada: isso precisaria de Web Push (chaves VAPID), que ainda não existe.
+
 ### Cron de métricas — `GET /api/cron/metricas`
 
 ```bash

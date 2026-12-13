@@ -1,8 +1,8 @@
 "use client";
 
-
 import Link from "next/link";
 import { MORE_ITEMS, NavIcon } from "@/components/bottom-nav";
+import { NotificacoesBotao } from "@/components/tempo-real";
 import { PageHeader } from "@/components/ui";
 
 /** Celular: o que não cabe nos 5 itens do menu inferior. */
@@ -22,6 +22,9 @@ export default function MaisPage() {
           </li>
         ))}
       </ul>
+      <div className="px-4">
+        <NotificacoesBotao />
+      </div>
     </main>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NavIcon } from "./bottom-nav";
 import { useState, useTransition } from "react";
 import { approvePiece, requestAdjustment } from "@/app/(app)/actions";
 import type { ResolvedMedia } from "@/lib/media";
@@ -111,6 +112,11 @@ export function QueueCard({ item, reviewOpen }: { item: QueueItem; reviewOpen?: 
             </button>
           </div>
         )}
+
+        <Link href={`/hermes?peca=${item.id}`} className="mt-1 flex min-h-11 items-center justify-center gap-2 text-sm font-medium text-accent-300">
+          <NavIcon name="hermes" size={18} />
+          Conversar sobre esta peça
+        </Link>
 
         {msg && (
           <p role="status" className={`mt-2 break-words text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>

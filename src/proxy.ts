@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAllowedEmail } from "@/lib/allowlist";
 
 // Rotas sem sessão. /api/hermes e /api/cron têm autenticação própria (token Bearer).
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/hermes/", "/api/cron/"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/hermes/", "/api/cron/", "/sw.js", "/manifest.webmanifest"];
 
 // Renova a sessão do Supabase e só deixa passar o e-mail da allowlist.
 export async function proxy(request: NextRequest) {

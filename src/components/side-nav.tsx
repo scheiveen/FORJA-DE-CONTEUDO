@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { NotificacoesBotao } from "./tempo-real";
 import { isActive, NAV_ITEMS, NavBadge, NavIcon, type NavBadges } from "./bottom-nav";
 
 type SpaceLite = { slug: string; name: string };
@@ -46,6 +47,7 @@ function Side({ path, space, badges = {} }: { path: string | null; space: string
           })}
         </ul>
       </nav>
+      <NotificacoesBotao className="mx-1" />
     </aside>
   );
 }

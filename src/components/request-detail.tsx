@@ -104,7 +104,12 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
       </div>
 
       <section className="min-w-0 md:sticky md:top-16">
-        <h3 className={h2}>Conversa com o Hermes</h3>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className={`${h2} !mb-0`}>Conversa com o Hermes</h3>
+          <Link href={`/hermes?pedido=${r.id}`} className="flex min-h-11 items-center text-sm font-medium text-accent-300">
+            Conversar sobre este pedido
+          </Link>
+        </div>
         <ol className="mb-3 space-y-2">
           {messages.length === 0 && <li className="text-sm text-stone-500">Sem mensagens ainda.</li>}
           {messages.map((m) => (

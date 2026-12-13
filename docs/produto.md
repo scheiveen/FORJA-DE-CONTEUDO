@@ -25,6 +25,7 @@ No topo de todas as telas: **X aguardando aprovação hoje** (etapa Aguardando a
 | **Fila** (home) | Peças com data no período (Hoje, Amanhã, Semana), filtro por espaço. Card por horário com player de vídeo ou carrossel com swipe, legenda, **Aprovar** e **Pedir ajuste**. |
 | **Semana** | 7 dias a partir de hoje (← → navega), peças de todos os espaços. Cor por etapa, ícone por formato e feed/teste; tocar abre a peça. Grade dia × hora a partir de 768px, lista por dia no celular. Alerta quando dois posts do mesmo Instagram ficam a menos de 1h. |
 | **Pedidos** | Trabalho para o Hermes: **+ Novo pedido** (tipo, espaço, briefing, links, anexos no Storage, horário desejado, urgente). Lista por status (Aguardando Erick primeiro; concluídos e cancelados recolhidos). Detalhe com a conversa com o Hermes, campo de resposta, mudança de status e link para as peças geradas. Badge no menu com os pedidos em `aguardando_erick`. |
+| **Hermes** | Chat em tela cheia com o Hermes: texto e anexo. **Conversar sobre esta peça** (card da Fila e detalhe da peça) e **Conversar sobre este pedido** abrem o chat com um chip do contexto. "Hermes vai responder em ~1–3 min" enquanto ele não leu. Badge no menu com respostas novas. |
 | **Ajustes** | Ajustes pedidos e ainda não resolvidos (o mesmo que o Hermes lê em `GET /api/hermes/ajustes`). |
 | **Peças** | Lista por espaço, criar e editar peça (com upload para o Storage), histórico. |
 | **Resultados** | Filtro por espaço e período (7, 14, 30 dias). Mediana de views por formato (Reel, Carrossel, Teste = reel trial, Short), ranking por views (soma IG + YT) com ★ para quem passou de 2× a mediana do formato, e o card de cada peça: views, alcance, comentários, salvamentos, retenção e curtidas. Só usa `piece_metrics`. |
@@ -41,6 +42,10 @@ O Hermes revisa no servidor dele (fora do app) as peças em **Revisão**, com os
 ## Alertas de saúde
 
 De hora em hora (Hermes) e 1x/dia (Vercel) a FORJA confere no Zernio as contas conectadas, os posts que falharam nas últimas 24h e os agendados atrasados há mais de 15 min. Alerta aberto aparece numa faixa vermelha no topo de todas as telas, com link para a peça ou para Espaços; o histórico fica em **Alertas**. O alerta se resolve sozinho quando o problema some, e o Hermes avisa no Telegram.
+
+## Tempo real e notificações
+
+As telas se atualizam sozinhas a cada 10 s (etapas, pedidos, alertas, chat), sem recarregar. Com a FORJA aberta em segundo plano, o aparelho notifica: peça aguardando aprovação, pedido esperando o Erick, alerta novo e resposta do Hermes (ativar em Mais).
 
 ## Fluxo
 

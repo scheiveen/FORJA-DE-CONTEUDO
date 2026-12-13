@@ -6,6 +6,7 @@ import { approvePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/a
 import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
 import { sendBackToReview } from "@/lib/review-flow";
+import { parseChatInput } from "@/lib/chat";
 import { isStatus, normalizeRequestInput, statusAfterErickReply } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { deleteZernioPost } from "@/lib/zernio";
@@ -238,4 +239,33 @@ export async function requestReview(pieceId: string): Promise<ApproveResult> {
   await sendBackToReview(supabase, pieceId, space.stages);
   refresh();
   return { ok: true, message: "Devolvida para Revisão. O Hermes manda o novo parecer." };
+}
+
+/** Mensagem do Erick no chat. Espaço: o da peça/pedido, senão o escolhido, senão o primeiro. */
+export async function sendChat(input: { texto: string; piece_id?: string | null; request_id?: string | null; anexos?: string[]; space_id?: string | null }): Promise<ApproveResult> {
+  const parsed = parseChatInput(input);
+  if (!parsed.ok) return { ok: false, message: parsed.error === "texto é obrigatório" ? "Escreva a mensagem." : parsed.error };
+  const supabase = await db();
+  const { piece_id, request_id } = parsed.value;
+  const [piece, request] = await Promise.all([
+    piece_id ? supabase.from("pieces").select("space_id").eq("id", piece_id).maybeSingle() : null,
+    request_id ? supabase.from("requests").select("workspace_id").eq("id", request_id).maybeSingle() : null,
+  ]);
+  let workspace_id = piece?.data?.space_id ?? request?.data?.workspace_id ?? input.space_id ?? null;
+  if (!workspace_id) {
+    const { data } = await supabase.from("spaces").select("id").order("position").order("created_at").limit(1).maybeSingle();
+    workspace_id = data?.id ?? null;
+  }
+  if (!workspace_id) return { ok: false, message: "Crie um espaço primeiro." };
+  const { error } = await supabase.from("chat_messages").insert({ ...parsed.value, workspace_id, autor: "erick" });
+  if (error) return { ok: false, message: error.message };
+  refresh();
+  return { ok: true, message: "Enviado." };
+}
+
+/** Abriu o chat: respostas do Hermes deixam de contar no badge. */
+export async function markChatRead() {
+  const supabase = await db();
+  await supabase.from("chat_messages").update({ lida_pelo_erick: true }).eq("autor", "hermes").eq("lida_pelo_erick", false);
+  refresh();
 }
