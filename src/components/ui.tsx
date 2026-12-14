@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-800 bg-stone-950/70 px-4 py-3 backdrop-blur-xl backdrop-saturate-150">
+    <header className="flex items-center justify-between gap-3 px-4 py-3">
       <h1 className="flex min-w-0 items-center gap-2.5 text-xl font-semibold">
         <LogoMark size={28} className="lg:hidden" />
         <span className="truncate">{title}</span>
