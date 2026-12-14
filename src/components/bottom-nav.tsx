@@ -33,6 +33,13 @@ export const ICONS: Record<string, React.ReactNode> = {
   ),
   hermes: <path {...P} d="M5 18.5V7a2 2 0 012-2h10a2 2 0 012 2v7a2 2 0 01-2 2H8.5L5 18.5zM9 10h6M9 13h4" />,
   resultados: <path {...P} d="M5 20V10M12 20V4M19 20v-7" />,
+  radar: (
+    <g {...P}>
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 12l5-5" />
+    </g>
+  ),
   alertas: (
     <g {...P}>
       <path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15L6 16z" />
@@ -68,6 +75,7 @@ export const NAV_ITEMS = [
   { href: "/", label: "Fila", icon: "fila" },
   { href: "/pedidos", label: "Pedidos", icon: "pedidos" },
   { href: "/hermes", label: "Hermes", icon: "hermes" },
+  { href: "/radar", label: "Radar", icon: "radar" },
   { href: "/semana", label: "Semana", icon: "semana" },
   { href: "/ajustes", label: "Ajustes", icon: "ajustes" },
   { href: "/pecas", label: "Peças", icon: "pecas" },
@@ -87,7 +95,7 @@ export function NavBadge({ n, href }: { n: number | undefined; href?: string }) 
   return (
     <span
       className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white ${href === "/alertas" ? "bg-[#B42318]" : "bg-gradient-to-b from-accent-500 to-accent-600"}`}
-      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : href === "/hermes" ? `${n} resposta(s) nova(s) do Hermes` : `${n} aguardando você`}
+      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : href === "/hermes" ? `${n} resposta(s) nova(s) do Hermes` : href === "/radar" ? `${n} ideia(s) nova(s) no Radar` : `${n} aguardando você`}
     >
       {n > 99 ? "99+" : n}
     </span>

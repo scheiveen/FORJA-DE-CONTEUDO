@@ -7,10 +7,12 @@ import { uploadToStorage } from "@/lib/upload";
 import { btnGhost, btnPrimary, inputCls, labelCls } from "./ui";
 
 type SpaceLite = { id: string; name: string; slug: string; timezone: string };
+/** Pedido vindo de uma ideia do Radar: campos já preenchidos e a ideia a marcar ao salvar. */
+export type RequestInitial = { ideia_id: string; space_id: string; tipo: string; titulo: string; briefing: string; links: string };
 
-export function RequestForm({ spaces }: { spaces: SpaceLite[] }) {
+export function RequestForm({ spaces, initial }: { spaces: SpaceLite[]; initial?: RequestInitial }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createRequest, null);
-  const [spaceId, setSpaceId] = useState(spaces[0]?.id ?? "");
+  const [spaceId, setSpaceId] = useState(initial?.space_id ?? spaces[0]?.id ?? "");
   const [anexos, setAnexos] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string | null>(null);
   const space = spaces.find((s) => s.id === spaceId) ?? spaces[0];
@@ -29,12 +31,13 @@ export function RequestForm({ spaces }: { spaces: SpaceLite[] }) {
   return (
     <form action={action} className="@container space-y-4">
       <input type="hidden" name="anexos" value={anexos.join("\n")} />
+      {initial && <input type="hidden" name="ideia_id" value={initial.ideia_id} />}
       <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
         <div className="min-w-0">
           <label className={labelCls} htmlFor="tipo">
             Tipo
           </label>
-          <select id="tipo" name="tipo" defaultValue="reel_noticia" className={inputCls}>
+          <select id="tipo" name="tipo" defaultValue={initial?.tipo ?? "reel_noticia"} className={inputCls}>
             {TIPOS.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
@@ -59,19 +62,19 @@ export function RequestForm({ spaces }: { spaces: SpaceLite[] }) {
         <label className={labelCls} htmlFor="titulo">
           Título (opcional)
         </label>
-        <input id="titulo" name="titulo" maxLength={120} className={inputCls} placeholder="Se ficar vazio, usa a primeira linha do briefing" />
+        <input id="titulo" name="titulo" maxLength={120} defaultValue={initial?.titulo} className={inputCls} placeholder="Se ficar vazio, usa a primeira linha do briefing" />
       </div>
       <div>
         <label className={labelCls} htmlFor="briefing">
           Briefing
         </label>
-        <textarea id="briefing" name="briefing" required rows={6} className={inputCls} placeholder="O que você quer, ângulo, gancho, tom…" />
+        <textarea id="briefing" name="briefing" required rows={initial ? 10 : 6} defaultValue={initial?.briefing} className={inputCls} placeholder="O que você quer, ângulo, gancho, tom…" />
       </div>
       <div>
         <label className={labelCls} htmlFor="links">
           Links (um por linha)
         </label>
-        <textarea id="links" name="links" rows={3} className={`${inputCls} font-mono text-xs`} placeholder="https://…" />
+        <textarea id="links" name="links" rows={3} defaultValue={initial?.links} className={`${inputCls} font-mono text-xs`} placeholder="https://…" />
       </div>
       <div>
         <span className={labelCls}>Anexos (opcional)</span>

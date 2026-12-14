@@ -198,7 +198,21 @@ export async function createRequest(_prev: FormState, form: FormData): Promise<F
     .select("id")
     .single();
   if (error) return { error: error.message };
+  // pedido vindo do Radar: a ideia passa a apontar para ele (só se ainda estava nova)
+  const ideia = String(form.get("ideia_id") ?? "");
+  if (/^[0-9a-f-]{36}$/i.test(ideia)) await supabase.from("radar_ideas").update({ status: "virou_pedido", request_id: data.id }).eq("id", ideia).eq("status", "nova");
   redirect(`/pedidos/${data.id}`);
+}
+
+export async function descartarIdeia(ideiaId: string, motivo: string): Promise<ApproveResult> {
+  const m = motivo.trim().slice(0, 300);
+  if (!m) return { ok: false, message: "Escreva o motivo." };
+  const supabase = await db();
+  const { data, error } = await supabase.from("radar_ideas").update({ status: "descartada", motivo_descarte: m }).eq("id", ideiaId).eq("status", "nova").select("id");
+  if (error) return { ok: false, message: error.message };
+  if (!data.length) return { ok: false, message: "Essa ideia já foi tratada." };
+  refresh();
+  return { ok: true, message: "Descartada." };
 }
 
 export async function replyRequest(requestId: string, texto: string): Promise<ApproveResult> {

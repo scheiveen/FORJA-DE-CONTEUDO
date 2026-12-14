@@ -449,6 +449,125 @@ export type Database = {
           },
         ]
       }
+      radar_ideas: {
+        Row: {
+          cena: string
+          created_at: string
+          falta_definir: string
+          formato: string
+          id: string
+          motivo_descarte: string | null
+          origem_url: string | null
+          ponto_fraco: string
+          recomendada: boolean
+          report_id: string
+          request_id: string | null
+          status: string
+          titulo: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cena?: string
+          created_at?: string
+          falta_definir?: string
+          formato?: string
+          id?: string
+          motivo_descarte?: string | null
+          origem_url?: string | null
+          ponto_fraco?: string
+          recomendada?: boolean
+          report_id: string
+          request_id?: string | null
+          status?: string
+          titulo: string
+          workspace_id: string
+        }
+        Update: {
+          cena?: string
+          created_at?: string
+          falta_definir?: string
+          formato?: string
+          id?: string
+          motivo_descarte?: string | null
+          origem_url?: string | null
+          ponto_fraco?: string
+          recomendada?: boolean
+          report_id?: string
+          request_id?: string | null
+          status?: string
+          titulo?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radar_ideas_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "radar_reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "radar_ideas_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "radar_ideas_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      radar_reports: {
+        Row: {
+          created_at: string
+          destaques: Json
+          id: string
+          periodo_fim: string
+          periodo_inicio: string
+          resumo_md: string
+          tipo: string
+          titulo: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          destaques?: Json
+          id?: string
+          periodo_fim: string
+          periodo_inicio: string
+          resumo_md?: string
+          tipo: string
+          titulo: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          destaques?: Json
+          id?: string
+          periodo_fim?: string
+          periodo_inicio?: string
+          resumo_md?: string
+          tipo?: string
+          titulo?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radar_reports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       request_messages: {
         Row: {
           autor: string

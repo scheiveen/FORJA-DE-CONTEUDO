@@ -250,6 +250,40 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/chat -d '{"texto":"Troquei o ganch
 # 201 {"message":{...,"autor":"hermes"}} · 400 texto vazio / id inválido · 404 peça, pedido ou espaço não existe
 ```
 
+### Radar — `POST /api/hermes/radar` e `GET /api/hermes/radar/ideias`
+
+Relatório do Hermes sobre o próprio perfil ou os concorrentes, com destaques e ideias (tela **Radar**; no celular fica em **Mais**). O Erick lê o resumo, e cada ideia vira pedido (abre o + Novo pedido preenchido: tipo pelo formato, briefing com título + cena + falta definir + origem) ou é descartada com um motivo curto. O menu mostra quantas ideias ainda estão `nova`. Tabelas `radar_reports` e `radar_ideas` (migration `20261214000001_radar.sql`).
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/radar -d '{
+  "workspace": "rush",
+  "tipo": "concorrentes",
+  "periodo_inicio": "2026-12-07",
+  "periodo_fim": "2026-12-13",
+  "titulo": "Concorrentes: semana 50",
+  "resumo_md": "## O que funcionou\n- Reels com **número na tela** no primeiro segundo\n- Carrossel comparando ferramentas",
+  "destaques": [{"perfil": "@concorrente", "formato": "reel", "tema": "Agente que responde DM", "curtidas": 1840, "comentarios": 96, "views": 52000, "url": "https://www.instagram.com/reel/XXXX/"}],
+  "ideias": [
+    {"titulo": "3 agentes que trabalham enquanto você dorme", "formato": "carrossel", "origem_url": "https://www.instagram.com/reel/XXXX/", "cena": "Slide 1 com o print do agente rodando às 3h", "falta_definir": "Quais 3 ferramentas", "ponto_fraco": "Tema já batido", "recomendada": true},
+    {"titulo": "Reagindo ao agente de DM", "formato": "react"}
+  ]
+}'
+# 201 {"id":"<relatório>","ideias":["<id>","<id>"],"url":"http://localhost:3000/radar/<relatório>"}
+# tipo: perfil|concorrentes · datas AAAA-MM-DD (fim ≥ início) · titulo obrigatório (relatório e cada ideia)
+# destaques/ideias opcionais (até 100/50); url/origem_url só http(s); números ausentes viram null
+# espaço: workspace (slug) → o primeiro espaço · 400 payload inválido · 404 espaço não existe
+```
+
+Ideias já tratadas, para não repetir (mais recentes primeiro, pela data da ideia):
+
+```bash
+curl -s -H "$H" "$B/api/hermes/radar/ideias?status=descartada&dias=30"
+curl -s -H "$H" "$B/api/hermes/radar/ideias?status=virou_pedido&dias=30"
+# {"ideias":[{"id","report_id","workspace_id","titulo","formato","origem_url","cena","falta_definir","ponto_fraco","recomendada",
+#   "status","motivo_descarte","request_id","created_at","report":{"id","tipo","titulo","periodo_inicio","periodo_fim"},"request":{"id","titulo","status"}|null}]}
+# status: nova|virou_pedido|descartada (um ou vários, separados por vírgula; vazio = todos) · dias: 1–365, padrão 30
+```
+
 ### Atualização e notificações do painel
 
 O painel consulta `GET /api/painel/novidades` (sessão do Erick, não é do Hermes) a cada 10 s com a aba visível e a cada 30 s em segundo plano. Se algo mudou (etapa de peça, pedido, alerta, chat), a tela se atualiza sozinha. Com a aba em segundo plano, o aparelho mostra notificação de: peça em Aguardando aprovação, pedido em `aguardando_erick`, alerta novo e resposta do Hermes. Ativar em **Mais** (celular) ou no rodapé da barra lateral. No iPhone só funciona com a FORJA adicionada à Tela de Início. Com o app fechado não chega nada: isso precisaria de Web Push (chaves VAPID), que ainda não existe.
