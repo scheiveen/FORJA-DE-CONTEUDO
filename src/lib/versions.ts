@@ -19,11 +19,13 @@ export function changesContent(before: Snapshot, sent: Partial<Snapshot>) {
  */
 export function versionRows(o: { before: Snapshot | null; after: Snapshot; sent: Partial<Snapshot>; lastN: number; message: string | null }): VersionRow[] {
   const hasContent = (s: Snapshot) => (Array.isArray(s.media) && s.media.length > 0) || !!s.caption || !!s.cover_url;
-  if (!o.before) return hasContent(o.after) ? [{ ...o.after, n: 1, message: o.message }] : [];
+  // before/after costumam ser a linha inteira da peça: grava só o conteúdo
+  const pick = (s: Snapshot): Snapshot => ({ media: s.media, cover_url: s.cover_url ?? null, caption: s.caption ?? "" });
+  if (!o.before) return hasContent(o.after) ? [{ ...pick(o.after), n: 1, message: o.message }] : [];
   if (!changesContent(o.before, o.sent)) return [];
   const rows: VersionRow[] = [];
   let n = o.lastN;
-  if (n === 0 && hasContent(o.before)) rows.push({ ...o.before, n: ++n, message: null });
-  rows.push({ ...o.after, n: ++n, message: o.message });
+  if (n === 0 && hasContent(o.before)) rows.push({ ...pick(o.before), n: ++n, message: null });
+  rows.push({ ...pick(o.after), n: ++n, message: o.message });
   return rows;
 }

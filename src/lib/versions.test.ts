@@ -19,6 +19,10 @@ describe("versões da peça", () => {
       [2, "https://x/c.jpg", "capa"],
     ]);
   });
+  it("grava só mídia, capa e legenda mesmo recebendo a linha inteira da peça", () => {
+    const row = { ...v1, id: "p1", title: "T", stage: "Revisão" };
+    expect(Object.keys(versionRows({ before: null, after: row, sent: v1, lastN: 0, message: null })[0]).sort()).toEqual(["caption", "cover_url", "media", "message", "n"]);
+  });
   it("mesmo conteúdo (chaves em outra ordem, como o jsonb devolve) ou campo não enviado não vira versão", () => {
     expect(changesContent(v1, { media: [{ type: "video", url: "storage://rush/a.mp4" }] })).toBe(false);
     expect(changesContent(v1, {})).toBe(false);

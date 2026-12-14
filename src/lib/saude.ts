@@ -114,7 +114,7 @@ export function computeReviewLate(pieces: ReviewLatePiece[], now: Date): AlertCa
     const diff = Date.parse(p.scheduled_at) - now.getTime();
     if (!stuck || diff >= REVIEW_LATE_MS || diff < -DAY) return [];
     const quando = diff < 0 ? `o horário (${hourLabel(p.scheduled_at, p.timezone)}) já passou` : `sai às ${hourLabel(p.scheduled_at, p.timezone)} (em ${Math.max(1, Math.ceil(diff / 60000))} min)`;
-    const onde = p.stage === STAGE_REVIEW ? "ainda em Revisão" : "o Hermes ainda está corrigindo";
-    return [{ workspace_id: p.space_id, tipo: "revisao_atrasada" as const, referencia: `${p.id}@${p.scheduled_at}`, piece_id: p.id, mensagem: `${p.codigo ? `${p.codigo} ` : ""}"${p.title.slice(0, 60)}" ${quando} e está ${onde}.` }];
+    const onde = p.stage === STAGE_REVIEW ? "ainda está em Revisão" : "o Hermes ainda está corrigindo";
+    return [{ workspace_id: p.space_id, tipo: "revisao_atrasada" as const, referencia: `${p.id}@${p.scheduled_at}`, piece_id: p.id, mensagem: `${p.codigo ? `${p.codigo} ` : ""}"${p.title.slice(0, 60)}" ${quando} e ${onde}.` }];
   });
 }
