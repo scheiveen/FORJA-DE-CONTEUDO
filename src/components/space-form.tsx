@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { saveSpace, type FormState } from "@/app/(app)/actions";
 import { btnPrimary, inputCls, labelCls } from "./ui";
 
-export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string; criteria: string; minScore: number; reviewEnabled: boolean };
+export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string; criteria: string; minScore: number; maxRounds: number; reviewEnabled: boolean };
 
 export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSpace, null);
@@ -59,6 +59,12 @@ export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
           Nota mínima para seguir à aprovação (0 a 10)
         </label>
         <input id={`min-${p}`} name="review_min_score" type="number" min={0} max={10} step={0.5} defaultValue={initial.minScore} className={inputCls} />
+      </div>
+      <div>
+        <label className={labelCls} htmlFor={`rounds-${p}`}>
+          Rodadas do revisor antes de ir para você (1 a 10)
+        </label>
+        <input id={`rounds-${p}`} name="review_max_rounds" type="number" min={1} max={10} step={1} defaultValue={initial.maxRounds} className={inputCls} />
       </div>
       <button type="submit" disabled={pending} className={`${btnPrimary} w-full`}>
         {pending ? "Salvando…" : initial.id ? "Salvar espaço" : "Criar espaço"}

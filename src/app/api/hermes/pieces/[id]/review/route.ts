@@ -10,9 +10,9 @@ export const POST = hermesRoute(async (req, { db }, ctx: Ctx) => {
   if (!isUuid(id)) return bad("id inválido");
   const body = await readJson(req);
   if (!body) return bad("Corpo JSON inválido");
-  const { data: piece } = await db.from("pieces").select("id, stage, updated_at, zernio_post_ids, space:spaces(stages, review_min_score, review_criteria)").eq("id", id).maybeSingle();
+  const { data: piece } = await db.from("pieces").select("id, stage, updated_at, zernio_post_ids, review_round, space:spaces(stages, review_min_score, review_criteria, review_max_rounds)").eq("id", id).maybeSingle();
   if (!piece) return bad("Peça não encontrada", 404);
-  const space = piece.space as unknown as { stages: string[]; review_min_score: number; review_criteria: string | null };
+  const space = piece.space as unknown as { stages: string[]; review_min_score: number; review_criteria: string | null; review_max_rounds: number };
   const parsed = parseReviewPayload(body, Number(space.review_min_score ?? 7));
   if (!parsed.ok) return bad(parsed.error);
   // versao = updated_at que veio em /revisoes/pendentes; se a peça mudou depois, o parecer é de outra versão

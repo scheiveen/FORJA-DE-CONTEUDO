@@ -79,13 +79,38 @@ export function stageAfterReview(current: string, nota: number, minScore: number
   return nota >= minScore ? "aguardando" : "producao";
 }
 
+export const DEFAULT_MAX_ROUNDS = 3;
+
+/**
+ * Resultado do parecer com as rodadas: reprovado conta uma rodada; na última, em vez de voltar para Produção,
+ * a peça vai para o Erick ("esgotado"). round = valor novo de pieces.review_round.
+ */
+export function reviewOutcome(o: { stage: string; nota: number; minScore: number; scheduled: boolean; round: number; maxRounds: number }): { next: "aguardando" | "producao" | "esgotado" | null; round: number } {
+  const next = stageAfterReview(o.stage, o.nota, o.minScore, o.scheduled);
+  if (next !== "producao") return { next, round: o.round };
+  const round = o.round + 1;
+  return { next: round >= Math.max(1, o.maxRounds) ? "esgotado" : "producao", round };
+}
+
 /** Etapa ao salvar pelo Hermes: com o revisor desligado no espaço, Revisão pula direto para aprovação. */
 export function stageOnSave(stage: string | undefined, reviewEnabled: boolean): { stage: string | undefined; skipped: boolean } {
   if (stage === STAGE_REVIEW && !reviewEnabled) return { stage: "Aguardando aprovação", skipped: true };
   return { stage, skipped: false };
 }
 
-export const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+/**
+ * Selo do card: verde se o revisor aprovou; vermelho se reprovou e a peça está na frente do Erick (rodadas esgotadas
+ * ou aprovada assim mesmo), com o resumo do parecer; neutro enquanto o Hermes corrige.
+ */
+export function reviewSeal(review: { nota: number | null; aprovado: boolean | null; resumo: string | null } | null, correcting: boolean) {
+  if (!review || review.nota === null) return null;
+  const nota = String(review.nota).replace(".", ",");
+  if (review.aprovado) return { tone: "green" as const, nota, failed: null };
+  if (correcting) return { tone: "stone" as const, nota, failed: null };
+  return { tone: "red" as const, nota, failed: review.resumo?.trim() || "sem resumo" };
+}
+
+export const fmtSec =(s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** Texto do parecer para o histórico e para o ajuste pedido. */
 export function reviewNote(r: Pick<ReviewPayload, "nota" | "problemas" | "sugestoes" | "resumo">, minScore: number) {

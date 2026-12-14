@@ -3,7 +3,7 @@ import { QueueCard } from "@/components/queue-card";
 import { cardGrid, CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
 import { getSpaces, toViews } from "@/lib/data";
 import { toQueueItem } from "@/lib/queue";
-import { latestReviews } from "@/lib/reviews";
+import { latestReviews, latestVersions } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase/server";
 import { DAY_FILTERS, dayLabel, dayRange, parseDayFilter } from "@/lib/time";
 
@@ -39,13 +39,8 @@ async function Fila({ searchParams }: { searchParams: SP }) {
   const { data: pieces, error } = await q;
   if (error) throw new Error(error.message);
 
-  const [views, reviews] = await Promise.all([
-    toViews(db, pieces, spaces),
-    latestReviews(
-      db,
-      (pieces ?? []).map((p) => p.id),
-    ),
-  ]);
+  const ids = (pieces ?? []).map((p) => p.id);
+  const [views, reviews, versions] = await Promise.all([toViews(db, pieces, spaces), latestReviews(db, ids), latestVersions(db, ids)]);
   const now = new Date();
   const href = (o: { dia?: string; espaco?: string | null }) => {
     const p = new URLSearchParams();
@@ -93,7 +88,7 @@ async function Fila({ searchParams }: { searchParams: SP }) {
         <section key={day || "dia"} className={cardGrid}>
           {day && <h2 className="col-span-full pt-2 text-sm font-semibold uppercase tracking-wide text-stone-400">{day}</h2>}
           {list.map((v) => (
-            <QueueCard key={v.id} item={{ ...toQueueItem(v, now), review: reviews.get(v.id) ?? null, reviewerOn: v.space.review_enabled }} />
+            <QueueCard key={v.id} item={{ ...toQueueItem(v, now), review: reviews.get(v.id) ?? null, reviewerOn: v.space.review_enabled, version: versions.get(v.id) ?? null }} />
           ))}
         </section>
       ))}

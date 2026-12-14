@@ -93,6 +93,8 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{"space":"rush","extern
 
 Se a peça já tem post no Zernio, a resposta traz `warning` (mudanças não alteram o post agendado).
 
+**Versões:** todo envio que muda `media`, `caption` ou `cover_url` grava uma versão (`piece_versions`: `n`, mídia, capa, legenda e o `message` do envio) e a resposta traz `"version": N`. A criação com conteúdo é a v1; uma peça de antes do histórico ganha a v1 com o que tinha no primeiro envio que mudar algo. Mesmo conteúdo, ou campo não enviado, não cria versão. Só guarda as referências (`storage://`/`https://`); nada é apagado do Storage. No painel, o card mostra `vN · corrigido: <message>` e o detalhe da peça tem o seletor `v1 · v2 · v3`, que troca o player e a legenda para comparar.
+
 ### Subir arquivo para o Storage — `POST /api/hermes/upload-url`
 
 ```bash
@@ -112,8 +114,14 @@ curl -s -H "$H" "$B/api/hermes/pieces?space=rush&from=2026-12-14T00:00:00-03:00&
 
 ```bash
 curl -s -H "$H" $B/api/hermes/ajustes
-# {"ajustes":[{"id","external_id","title","stage","adjustment_note","adjustment_requested_at","space":{"slug","name"},...}]}
+# {"ajustes":[{"id","external_id","title","stage","adjustment_note","adjustment_requested_at",
+#   "adjustment_source":"erick"|"revisor","review_round":1,"space":{"slug","name","review_max_rounds":3},...}]}
+
+# só os do revisor (o painel não mostra esses em Ajustes):
+curl -s -H "$H" $B/api/hermes/ajustes | python3 -c 'import sys,json;[print(a["title"],a["review_round"]) for a in json.load(sys.stdin)["ajustes"] if a["adjustment_source"]=="revisor"]'
 ```
+
+`adjustment_source`: `erick` = pedido no painel (Pedir ajuste); `revisor` = parecer reprovado. `review_round` = quantas reprovações seguidas a peça já teve. Ajustes de antes desta mudança foram classificados pelo texto (parecer começa com "Revisor (").
 
 ### Marcar publicado — `POST /api/hermes/pieces/:id/publicado`
 
@@ -171,9 +179,12 @@ A revisão roda **fora do app**, no servidor do Hermes. A FORJA só guarda o par
 
 - Peça criada ou atualizada pelo Hermes (`POST /api/hermes/pieces`, contrato igual) com `stage: "Revisão"` fica em **Revisão** esperando o parecer.
 - Espaço com revisor desligado (Espaços → "Revisor ligado") → a peça pula direto para **Aguardando aprovação** (evento `review_skipped`).
-- Parecer com nota ≥ mínimo do espaço (padrão 7) → **Aguardando aprovação**.
-- Abaixo do mínimo → **Produção**, com os problemas no histórico e como ajuste pedido (aparece em `GET /api/hermes/ajustes`). Corrija e mande de novo com `stage: "Revisão"` e `resolve_adjustment: true`.
+- Parecer com nota ≥ mínimo do espaço → **Aguardando aprovação**. Mínimo padrão: 8 para espaços novos (os que já existiam mantêm o valor deles; Espaços → "Nota mínima").
+- Abaixo do mínimo → **Produção**, como ajuste do revisor (`adjustment_source: "revisor"`, aparece em `GET /api/hermes/ajustes`) e `review_round` +1. Corrija e mande de novo com `stage: "Revisão"` e `resolve_adjustment: true`. No painel, esse ajuste **não** vai para a aba Ajustes nem conta na faixa "ajustes pendentes": a peça mostra "Hermes corrigindo (rodada N de 3)".
+- Na última rodada (`review_max_rounds` do espaço, padrão 3; Espaços → "Rodadas do revisor") reprovada, a peça vai para **Aguardando aprovação** mesmo assim, com selo vermelho "Revisor não aprovou: <resumo>" e evento `review_exhausted` no histórico. Não volta para Produção.
+- **Pedir ajuste** no painel grava `adjustment_source: "erick"` e zera `review_round`.
 - **Revisar de novo** no painel devolve a peça para Revisão.
+- Card da Fila e detalhe: selo "Nota X" (verde se aprovou; vermelho se está com o Erick sem ter passado no revisor; neutro enquanto o Hermes corrige). O detalhe tem a aba **Revisões** com todos os pareceres (nota, resumo, problemas com o segundo clicável que leva o player até o ponto, sugestões e medidas).
 
 Peças esperando revisão (mídias com signed URL de 6h, legenda, critérios e nota mínima do espaço; `versao` = `updated_at` da peça):
 
@@ -195,7 +206,7 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/review -d '{
   "medidas": {"lufs": -14.2, "duracao": 42, "cortes_por_seg": 0.6, "quadros_vazios": 0, "silencio_max": 1.8, "palavras_proibidas": ["série"]},
   "revisor": "hermes-revisor"
 }'
-# 201 {"review":{...},"stage":"Produção"}
+# 201 {"review":{...},"stage":"Produção","round":1}   (round = review_round depois do parecer)
 # 400 payload inválido (nota fora de 0–10, problema sem descricao, segundo não numérico, medida não numérica…)
 # 404 peça não existe · 409 a peça mudou depois de /pendentes (versao diferente)
 ```
@@ -209,6 +220,7 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/review -d '{
 - `conta_desconectada`: conta do Instagram/YouTube do espaço com `needsReconnect`, `canPost: false`, `status: "error"` ou que sumiu, em `GET /v1/accounts/health` (https://docs.zernio.com/accounts/get-all-accounts-health).
 - `post_falhou`: `GET /v1/posts?status=failed&updatedSince=<24h atrás>` (https://docs.zernio.com/posts/list-posts).
 - `post_atrasado`: `GET /v1/posts?status=scheduled&toDate=<agora>`, com horário passado há mais de 15 min e ainda não publicado.
+- `revisao_atrasada` (só banco, roda mesmo sem `ZERNIO_API_KEY`): peça em **Revisão**, ou em **Produção** com ajuste do revisor, a menos de 60 min do `scheduled_at` (ou com o horário passado há menos de 24h) e não publicada. `referencia` = `<piece_id>@<scheduled_at>`: um alerta por peça e horário, que não reabre depois de resolvido; se o horário mudar, vale um novo. Resolve sozinho quando a peça sai dessas etapas. Sem a chave do Zernio a resposta continua 503, mas esse alerta já foi aberto/resolvido (os números vêm junto: `{"error","opened","resolved","open","errors"}`).
 
 Não abre dois alertas iguais (índice único por espaço + tipo + referência enquanto aberto) e marca `resolvido_em` sozinho quando a condição some. Se uma consulta ao Zernio falhar, os alertas daquele tipo ficam como estão. Os alertas abertos aparecem numa faixa vermelha no topo de todas as telas; o histórico fica em **Alertas** no menu.
 

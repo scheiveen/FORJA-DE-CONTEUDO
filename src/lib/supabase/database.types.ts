@@ -359,9 +359,52 @@ export type Database = {
           },
         ]
       }
+      piece_versions: {
+        Row: {
+          caption: string
+          cover_url: string | null
+          created_at: string
+          id: string
+          media: Json
+          message: string | null
+          n: number
+          piece_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          media?: Json
+          message?: string | null
+          n: number
+          piece_id: string
+        }
+        Update: {
+          caption?: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          media?: Json
+          message?: string | null
+          n?: number
+          piece_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "piece_versions_piece_id_fkey"
+            columns: ["piece_id"]
+            isOneToOne: false
+            referencedRelation: "pieces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pieces: {
         Row: {
           adjustment_note: string | null
+          adjustment_source: string | null
           adjustment_requested_at: string | null
           approved_at: string | null
           caption: string
@@ -378,6 +421,7 @@ export type Database = {
           platform_urls: NonNullable<Json>
           platforms: string[]
           published_at: string | null
+          review_round: number
           scheduled_at: string | null
           space_id: string
           stage: string
@@ -389,6 +433,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           adjustment_note?: string | null
+          adjustment_source?: string | null
           adjustment_requested_at?: string | null
           approved_at?: string | null
           caption?: string
@@ -405,6 +450,7 @@ export type Database = {
           platform_urls?: NonNullable<Json>
           platforms?: string[]
           published_at?: string | null
+          review_round?: number
           scheduled_at?: string | null
           space_id: string
           stage?: string
@@ -415,6 +461,7 @@ export type Database = {
         }
         Update: {
           adjustment_note?: string | null
+          adjustment_source?: string | null
           adjustment_requested_at?: string | null
           approved_at?: string | null
           caption?: string
@@ -431,6 +478,7 @@ export type Database = {
           platform_urls?: NonNullable<Json>
           platforms?: string[]
           published_at?: string | null
+          review_round?: number
           scheduled_at?: string | null
           space_id?: string
           stage?: string
@@ -666,6 +714,7 @@ export type Database = {
           position: number
           review_criteria: string | null
           review_enabled: boolean
+          review_max_rounds: number
           review_min_score: number
           slug: string
           stages: string[]
@@ -681,6 +730,7 @@ export type Database = {
           position?: number
           review_criteria?: string | null
           review_enabled?: boolean
+          review_max_rounds?: number
           review_min_score?: number
           slug: string
           stages?: string[]
@@ -695,6 +745,7 @@ export type Database = {
           position?: number
           review_criteria?: string | null
           review_enabled?: boolean
+          review_max_rounds?: number
           review_min_score?: number
           slug?: string
           stages?: string[]

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { SpaceForm } from "@/components/space-form";
-import { DEFAULT_CRITERIA } from "@/lib/revisor";
+import { DEFAULT_CRITERIA, DEFAULT_MAX_ROUNDS } from "@/lib/revisor";
 import { ListSkeleton, PageHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
 import { DEFAULT_STAGES } from "@/lib/pieces";
@@ -46,6 +46,7 @@ async function Espacos() {
                 yt: s.zernio_youtube_account_id ?? "",
                 criteria: s.review_criteria ?? "",
                 minScore: Number(s.review_min_score),
+                maxRounds: s.review_max_rounds,
                 reviewEnabled: s.review_enabled,
               }}
             />
@@ -55,7 +56,7 @@ async function Espacos() {
       <details className="rounded-2xl border border-dashed border-stone-700 p-3">
         <summary className="cursor-pointer select-none font-semibold text-accent-300">+ Novo espaço</summary>
         <div className="mt-3">
-          <SpaceForm initial={{ name: "", timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES, ig: "", yt: "", criteria: DEFAULT_CRITERIA, minScore: 7, reviewEnabled: true }} />
+          <SpaceForm initial={{ name: "", timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES, ig: "", yt: "", criteria: DEFAULT_CRITERIA, minScore: 8, maxRounds: DEFAULT_MAX_ROUNDS, reviewEnabled: true }} />
         </div>
       </details>
     </div>

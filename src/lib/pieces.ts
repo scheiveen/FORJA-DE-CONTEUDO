@@ -6,6 +6,8 @@ import { FORMATS, PLATFORMS, type Format, type Platform } from "./zernio";
 
 export const DEFAULT_STAGES = ["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Agendado", "Publicado"];
 export const STAGE_ADJUST = "Produção";
+/** Filtro PostgREST: ajuste pedido pelo Erick (ou antigo, sem origem). */
+export const ERICK_ADJUST = "adjustment_source.is.null,adjustment_source.eq.erick";
 export const STAGE_WAITING = "Aguardando aprovação";
 export const STAGE_SCHEDULED = "Agendado";
 export const STAGE_PUBLISHED = "Publicado";

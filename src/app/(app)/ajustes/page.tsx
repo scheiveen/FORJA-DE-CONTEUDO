@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Codigo, ListSkeleton, Empty, PageHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
+import { ERICK_ADJUST } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, hourLabel } from "@/lib/time";
 import { resolveAdjustment } from "../actions";
@@ -25,6 +26,7 @@ async function Ajustes() {
       .from("pieces")
       .select("id, codigo, title, space_id, stage, adjustment_note, adjustment_requested_at, scheduled_at")
       .not("adjustment_requested_at", "is", null)
+      .or(ERICK_ADJUST)
       .order("adjustment_requested_at", { ascending: false }),
   ]);
   if (error) throw new Error(error.message);
@@ -32,7 +34,7 @@ async function Ajustes() {
 
   return (
     <div className="space-y-3 px-4 py-3">
-      <p className="text-sm text-stone-400">O Hermes lê esta lista em GET /api/hermes/ajustes e devolve a peça corrigida.</p>
+      <p className="text-sm text-stone-400">Ajustes que você pediu. O Hermes lê em GET /api/hermes/ajustes e devolve a peça corrigida; os do revisor aparecem na própria peça.</p>
       {pieces.length === 0 && <Empty>Nenhum ajuste pendente.</Empty>}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {pieces.map((p) => {

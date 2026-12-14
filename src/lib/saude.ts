@@ -1,9 +1,12 @@
 // Saúde da publicação: contas do Zernio, posts que falharam e posts atrasados.
 // Docs: https://docs.zernio.com/accounts/get-all-accounts-health e https://docs.zernio.com/posts/list-posts
 
+import { STAGE_ADJUST } from "./pieces";
+import { STAGE_REVIEW } from "./revisor";
+import { hourLabel } from "./time";
 import { ZERNIO_API } from "./zernio";
 
-export type AlertTipo = "conta_desconectada" | "post_falhou" | "post_atrasado";
+export type AlertTipo = "conta_desconectada" | "post_falhou" | "post_atrasado" | "revisao_atrasada";
 export type AlertCandidate = { workspace_id: string; tipo: AlertTipo; referencia: string; piece_id: string | null; mensagem: string };
 
 export type HealthAccount = { accountId: string; platform: string; username?: string; status: string; canPost?: boolean; needsReconnect?: boolean; issues?: string[] };
@@ -97,4 +100,21 @@ export function diffAlerts(open: { id: string; workspace_id: string; tipo: strin
   const toOpen = current.filter((a) => !opened.has(alertKey(a)) && !seen.has(alertKey(a)) && seen.add(alertKey(a)));
   const toResolve = open.filter((a) => checked.has(a.tipo as AlertTipo) && !cur.has(alertKey(a))).map((a) => a.id);
   return { toOpen, toResolve };
+}
+
+export const REVIEW_LATE_MS = 60 * 60 * 1000;
+
+export type ReviewLatePiece = { id: string; space_id: string; title: string; codigo: string | null; stage: string; scheduled_at: string | null; published_at: string | null; adjustment_requested_at: string | null; adjustment_source: string | null; timezone: string };
+
+/** Revisão atrasada: peça em Revisão, ou em Produção com ajuste do revisor, a menos de 60 min do horário (ou com o horário já passado há menos de 24h). */
+export function computeReviewLate(pieces: ReviewLatePiece[], now: Date): AlertCandidate[] {
+  return pieces.flatMap((p) => {
+    if (!p.scheduled_at || p.published_at) return [];
+    const stuck = p.stage === STAGE_REVIEW || (p.stage === STAGE_ADJUST && !!p.adjustment_requested_at && p.adjustment_source === "revisor");
+    const diff = Date.parse(p.scheduled_at) - now.getTime();
+    if (!stuck || diff >= REVIEW_LATE_MS || diff < -DAY) return [];
+    const quando = diff < 0 ? `o horário (${hourLabel(p.scheduled_at, p.timezone)}) já passou` : `sai às ${hourLabel(p.scheduled_at, p.timezone)} (em ${Math.max(1, Math.ceil(diff / 60000))} min)`;
+    const onde = p.stage === STAGE_REVIEW ? "ainda em Revisão" : "o Hermes ainda está corrigindo";
+    return [{ workspace_id: p.space_id, tipo: "revisao_atrasada" as const, referencia: `${p.id}@${p.scheduled_at}`, piece_id: p.id, mensagem: `${p.codigo ? `${p.codigo} ` : ""}"${p.title.slice(0, 60)}" ${quando} e está ${onde}.` }];
+  });
 }

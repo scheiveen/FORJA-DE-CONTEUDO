@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAlerts, diffAlerts, fetchHealth, fetchPosts, type HealthAccount, type ZernioListPost } from "./saude";
+import { computeAlerts, computeReviewLate, diffAlerts, fetchHealth, fetchPosts, type HealthAccount, type ZernioListPost } from "./saude";
 
 // fixtures no formato das respostas do Zernio (GET /v1/accounts/health e GET /v1/posts)
 const health: HealthAccount[] = [
@@ -87,5 +87,29 @@ describe("chamadas ao Zernio", () => {
   it("erro HTTP vira exceção (a rota não resolve alertas desse tipo)", async () => {
     const f = (async () => new Response("x", { status: 500 })) as unknown as typeof fetch;
     await expect(fetchHealth("k", f)).rejects.toThrow(/500/);
+  });
+});
+
+describe("revisão atrasada", () => {
+  const now = new Date("2026-12-14T20:00:00Z");
+  const base = { id: "p1", space_id: "s1", title: "Agente na madrugada", codigo: "RE07", stage: "Revisão", scheduled_at: "2026-12-14T20:40:00Z", published_at: null, adjustment_requested_at: null, adjustment_source: null, timezone: "America/Sao_Paulo" };
+  it("abre para peça em Revisão a menos de 60 min, com referência peça@horário", () => {
+    const [a] = computeReviewLate([base], now);
+    expect(a).toMatchObject({ tipo: "revisao_atrasada", workspace_id: "s1", piece_id: "p1", referencia: "p1@2026-12-14T20:40:00Z" });
+    expect(a.mensagem).toContain("17:40");
+    expect(a.mensagem).toContain("40 min");
+  });
+  it("vale para Produção só com ajuste do revisor", () => {
+    expect(computeReviewLate([{ ...base, stage: "Produção", adjustment_requested_at: "x", adjustment_source: "revisor" }], now)).toHaveLength(1);
+    expect(computeReviewLate([{ ...base, stage: "Produção", adjustment_requested_at: "x", adjustment_source: "erick" }], now)).toHaveLength(0);
+    expect(computeReviewLate([{ ...base, stage: "Produção" }], now)).toHaveLength(0);
+  });
+  it("ignora longe do horário, publicada ou sem horário", () => {
+    expect(computeReviewLate([{ ...base, scheduled_at: "2026-12-14T21:00:00Z" }], now)).toHaveLength(0);
+    expect(computeReviewLate([{ ...base, published_at: "x" }], now)).toHaveLength(0);
+    expect(computeReviewLate([{ ...base, scheduled_at: null }], now)).toHaveLength(0);
+  });
+  it("horário já passado continua aberto", () => {
+    expect(computeReviewLate([{ ...base, scheduled_at: "2026-12-14T19:30:00Z" }], now)[0].mensagem).toContain("já passou");
   });
 });

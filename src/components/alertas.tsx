@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AlertRow = { id: string; tipo: string; mensagem: string; piece_id: string | null; criado_em: string; resolvido_em: string | null; notificado: boolean; space: { name: string } | null };
 
-export const TIPO_ALERTA: Record<string, string> = { conta_desconectada: "Conta desconectada", post_falhou: "Post falhou", post_atrasado: "Post atrasado" };
+export const TIPO_ALERTA: Record<string, string> = { conta_desconectada: "Conta desconectada", post_falhou: "Post falhou", post_atrasado: "Post atrasado", revisao_atrasada: "Revisão atrasada" };
 
 /** Para onde o alerta leva: a peça, se houver; conta vai para Espaços. */
 export const alertHref = (a: Pick<AlertRow, "tipo" | "piece_id">) => (a.piece_id ? `/pecas/${a.piece_id}` : a.tipo === "conta_desconectada" ? "/espacos" : "/alertas");

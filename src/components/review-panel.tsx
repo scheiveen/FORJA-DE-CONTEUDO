@@ -15,9 +15,9 @@ const MEDIDAS: [keyof Medidas, string, (v: number) => string][] = [
   ["silencio_max", "Silêncio máx.", (v) => `${fmt(v)} s`],
 ];
 
-/** Pula o vídeo do mesmo card para o segundo do problema. */
-function seek(el: HTMLElement, s: number) {
-  const video = el.closest("[data-piece]")?.querySelector("video");
+/** Pula o player da peça (card da Fila ou do detalhe) para o segundo do problema. */
+function seek(pieceId: string, s: number) {
+  const video = document.querySelector<HTMLVideoElement>(`[data-piece="${pieceId}"] video`);
   if (!video) return;
   video.currentTime = s;
   video.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -37,8 +37,6 @@ export function ReviewPanel({ pieceId, review, on, canRun, open }: { pieceId: st
   if (!on && !review) return <p className="mt-2 text-xs text-stone-500">Revisor desligado neste espaço</p>;
   const pass = review?.aprovado;
   const tone = !review ? "border-stone-800" : pass ? "border-emerald-500/40" : "border-red-500/40";
-  const med = review ? MEDIDAS.filter(([k]) => typeof review.medidas[k] === "number") : [];
-  const words = review?.medidas.palavras_proibidas ?? [];
   return (
     <div className={`mt-2 rounded-lg border ${tone} bg-stone-950/40 px-3 py-2 text-sm`}>
       <details open={open}>
@@ -53,8 +51,27 @@ export function ReviewPanel({ pieceId, review, on, canRun, open }: { pieceId: st
             )}
           </span>
         </summary>
-        {review?.resumo && <p className="mt-1 break-words text-stone-300">{review.resumo}</p>}
-        {!!review?.problemas.length && (
+        {review && <ReviewBody review={review} pieceId={pieceId} />}
+        {!on && <p className="mt-2 text-xs text-stone-500">Revisor desligado neste espaço</p>}
+        {on && canRun && (
+          <button type="button" onClick={run} disabled={pending} className={`${btnGhost} mt-2 w-full`}>
+            {pending ? "Devolvendo…" : "Revisar de novo"}
+          </button>
+        )}
+        {msg && <p className="mt-1 text-xs text-stone-300">{msg}</p>}
+      </details>
+    </div>
+  );
+}
+
+/** Resumo, problemas (segundo clicável), sugestões e medidas de um parecer. */
+export function ReviewBody({ review, pieceId }: { review: ReviewView; pieceId: string }) {
+  const med = MEDIDAS.filter(([k]) => typeof review.medidas[k] === "number");
+  const words = review.medidas.palavras_proibidas ?? [];
+  return (
+    <>
+        {review.resumo && <p className="mt-1 break-words text-stone-300">{review.resumo}</p>}
+        {!!review.problemas.length && (
           <ul className="mt-2 space-y-1">
             {review.problemas.map((p, i) => (
               <li key={i} className="break-words">
@@ -62,7 +79,7 @@ export function ReviewPanel({ pieceId, review, on, canRun, open }: { pieceId: st
                 {p.segundo !== undefined && (
                   <button
                     type="button"
-                    onClick={(e) => seek(e.currentTarget, p.segundo!)}
+                    onClick={() => seek(pieceId, p.segundo!)}
                     className="mr-1 rounded px-1 font-mono text-xs text-accent-300 underline underline-offset-2"
                     title="Pular o vídeo para este ponto"
                   >
@@ -74,7 +91,7 @@ export function ReviewPanel({ pieceId, review, on, canRun, open }: { pieceId: st
             ))}
           </ul>
         )}
-        {!!review?.sugestoes.length && (
+        {!!review.sugestoes.length && (
           <>
             <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-stone-400">Sugestões</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-stone-300">
@@ -93,21 +110,13 @@ export function ReviewPanel({ pieceId, review, on, canRun, open }: { pieceId: st
               {med.map(([k, label, f]) => (
                 <div key={k} className="flex min-w-0 justify-between gap-2">
                   <dt className="truncate text-stone-400">{label}</dt>
-                  <dd className="font-mono">{f(review!.medidas[k] as number)}</dd>
+                  <dd className="font-mono">{f(review.medidas[k] as number)}</dd>
                 </div>
               ))}
             </dl>
             {words.length > 0 && <p className="mt-1 break-words text-xs text-red-200">Palavras proibidas: {words.join(", ")}</p>}
           </>
         )}
-        {!on && <p className="mt-2 text-xs text-stone-500">Revisor desligado neste espaço</p>}
-        {on && canRun && (
-          <button type="button" onClick={run} disabled={pending} className={`${btnGhost} mt-2 w-full`}>
-            {pending ? "Devolvendo…" : "Revisar de novo"}
-          </button>
-        )}
-        {msg && <p className="mt-1 text-xs text-stone-300">{msg}</p>}
-      </details>
-    </div>
+    </>
   );
 }

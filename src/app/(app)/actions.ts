@@ -7,6 +7,7 @@ import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
 import { sendBackToReview } from "@/lib/review-flow";
 import { parseChatInput } from "@/lib/chat";
+import { DEFAULT_MAX_ROUNDS } from "@/lib/revisor";
 import { isStatus, normalizeRequestInput, statusAfterErickReply } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { deleteZernioPost } from "@/lib/zernio";
@@ -56,7 +57,7 @@ export async function requestAdjustment(pieceId: string, note: string): Promise<
 
   const { error } = await supabase
     .from("pieces")
-    .update({ stage, adjustment_requested_at: new Date().toISOString(), adjustment_note: text.slice(0, 4000), zernio_post_ids: ids, approved_at: null })
+    .update({ stage, adjustment_requested_at: new Date().toISOString(), adjustment_note: text.slice(0, 4000), adjustment_source: "erick", review_round: 0, zernio_post_ids: ids, approved_at: null })
     .eq("id", pieceId);
   if (error) return { ok: false, message: error.message };
   await addEvent(supabase, pieceId, "adjustment_requested", text, { from_stage: piece.stage, to_stage: stage });
@@ -152,7 +153,8 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
     zernio_youtube_account_id: String(form.get("yt") ?? "").trim() || null,
     review_criteria: String(form.get("review_criteria") ?? "").trim() || null,
     review_enabled: form.get("review_enabled") === "on",
-    review_min_score: Math.min(10, Math.max(0, Number(String(form.get("review_min_score") ?? "7").replace(",", ".")) || 0)),
+    review_min_score: Math.min(10, Math.max(0, Number(String(form.get("review_min_score") ?? "8").replace(",", ".")) || 0)),
+    review_max_rounds: Math.min(10, Math.max(1, Math.round(Number(form.get("review_max_rounds") ?? DEFAULT_MAX_ROUNDS)) || DEFAULT_MAX_ROUNDS)),
   };
   if (id) {
     const { error } = await supabase.from("spaces").update(row).eq("id", id);

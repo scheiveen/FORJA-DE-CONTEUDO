@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { applyReview, sendBackToReview } from "./review-flow";
-import { parseReviewPayload, reviewNote, stageAfterReview, stageOnSave } from "./revisor";
+import { parseReviewPayload, reviewNote, reviewOutcome, reviewSeal, stageAfterReview, stageOnSave } from "./revisor";
 
 vi.mock("server-only", () => ({}));
 
@@ -136,5 +136,49 @@ describe("applyReview (fluxo de etapas)", () => {
     const { db, writes } = fakeDb();
     await sendBackToReview(db, "p1", space.stages);
     expect(writes[0]).toMatchObject({ table: "pieces", payload: { stage: "Revisão" } });
+  });
+});
+
+describe("rodadas do revisor", () => {
+  const base = { stage: "Revisão", minScore: 8, scheduled: false, maxRounds: 3 };
+  it("reprovado conta rodada e volta para Produção até o máximo", () => {
+    expect(reviewOutcome({ ...base, nota: 6, round: 0 })).toEqual({ next: "producao", round: 1 });
+    expect(reviewOutcome({ ...base, nota: 6, round: 1 })).toEqual({ next: "producao", round: 2 });
+  });
+  it("na última rodada reprovada vai para o Erick", () => {
+    expect(reviewOutcome({ ...base, nota: 6, round: 2 })).toEqual({ next: "esgotado", round: 3 });
+  });
+  it("aprovado não mexe na rodada", () => {
+    expect(reviewOutcome({ ...base, nota: 9, round: 2 })).toEqual({ next: "aguardando", round: 2 });
+  });
+  it("peça no Zernio não se move nem conta rodada", () => {
+    expect(reviewOutcome({ ...base, nota: 2, round: 0, scheduled: true })).toEqual({ next: null, round: 0 });
+  });
+});
+
+describe("selo do revisor no card", () => {
+  it("verde se aprovou, neutro enquanto o Hermes corrige, vermelho com resumo se reprovada na frente do Erick", () => {
+    expect(reviewSeal({ nota: 8.5, aprovado: true, resumo: "ok" }, false)).toEqual({ tone: "green", nota: "8,5", failed: null });
+    expect(reviewSeal({ nota: 6, aprovado: false, resumo: "Gancho fraco" }, true)).toEqual({ tone: "stone", nota: "6", failed: null });
+    expect(reviewSeal({ nota: 6, aprovado: false, resumo: "Gancho fraco" }, false)).toEqual({ tone: "red", nota: "6", failed: "Gancho fraco" });
+    expect(reviewSeal(null, false)).toBeNull();
+  });
+});
+
+describe("applyReview com rodadas", () => {
+  const sp = { ...space, review_min_score: 8, review_max_rounds: 3 };
+  it("reprovado marca o ajuste como do revisor e soma a rodada", async () => {
+    const { db, writes } = fakeDb();
+    const out = await applyReview(db, { ...piece, review_round: 1 }, sp, payload(5));
+    expect(out).toMatchObject({ stage: "Produção", round: 2 });
+    expect(writes.find((w) => w.table === "pieces")!.payload).toMatchObject({ adjustment_source: "revisor", review_round: 2 });
+  });
+  it("última rodada: Aguardando aprovação, sem ajuste aberto e com evento review_exhausted", async () => {
+    const { db, writes } = fakeDb();
+    const out = await applyReview(db, { ...piece, review_round: 2 }, sp, payload(5));
+    expect(out).toMatchObject({ stage: "Aguardando aprovação", round: 3 });
+    expect(writes.find((w) => w.table === "pieces")!.payload).toMatchObject({ stage: "Aguardando aprovação", adjustment_requested_at: null, review_round: 3 });
+    const ev = writes.filter((w) => w.table === "piece_events").map((w) => w.payload.kind);
+    expect(ev).toEqual(["reviewed", "review_exhausted"]);
   });
 });

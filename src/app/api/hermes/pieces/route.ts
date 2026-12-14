@@ -2,6 +2,17 @@ import { addEvent } from "@/lib/data";
 import { stageOnSave } from "@/lib/revisor";
 import { bad, hermesRoute, isUuid, readJson } from "@/lib/hermes-api";
 import { normalizePieceInput, pickStage, STAGE_WAITING, zernioIds } from "@/lib/pieces";
+import type { DB } from "@/lib/data";
+import { versionRows, type Snapshot } from "@/lib/versions";
+
+/** Grava v1, v2… quando mídia, legenda ou capa mudam. Falha aqui não desfaz o envio (só perde a versão). */
+async function saveVersions(db: DB, pieceId: string, before: Snapshot | null, after: Snapshot, sent: Partial<Snapshot>, message: string | null) {
+  const { data: last } = await db.from("piece_versions").select("n").eq("piece_id", pieceId).order("n", { ascending: false }).limit(1).maybeSingle();
+  const rows = versionRows({ before, after, sent, lastN: last?.n ?? 0, message });
+  if (!rows.length) return null;
+  const { error } = await db.from("piece_versions").insert(rows.map((r) => ({ ...r, media: r.media as never, piece_id: pieceId })));
+  return error ? null : rows.at(-1)!.n;
+}
 
 // GET /api/hermes/pieces?space=rush&from=ISO&to=ISO&stage=...&external_id=...&codigo=RE01
 export const GET = hermesRoute(async (req, { db }) => {
@@ -33,7 +44,7 @@ export const POST = hermesRoute(async (req, { db }) => {
   const body = await readJson(req);
   if (!body) return bad("Corpo JSON inválido");
 
-  let existing: { id: string; space_id: string; zernio_post_ids: unknown; adjustment_requested_at: string | null } | null = null;
+  let existing: { id: string; space_id: string; zernio_post_ids: unknown; adjustment_requested_at: string | null; media: unknown; caption: string; cover_url: string | null } | null = null;
   let spaceId: string | null = null;
 
   if (body.space_id !== undefined) {
@@ -45,7 +56,7 @@ export const POST = hermesRoute(async (req, { db }) => {
     spaceId = s.id;
   }
 
-  const cols = "id, space_id, zernio_post_ids, adjustment_requested_at";
+  const cols = "id, space_id, zernio_post_ids, adjustment_requested_at, media, caption, cover_url";
   if (body.id !== undefined) {
     if (!isUuid(body.id)) return bad("id inválido");
     const { data } = await db.from("pieces").select(cols).eq("id", body.id).maybeSingle();
@@ -67,6 +78,7 @@ export const POST = hermesRoute(async (req, { db }) => {
   const skip = stageOnSave(parsed.value.stage, space.review_enabled);
   const value = { ...parsed.value, media: parsed.value.media as never, ...(skip.skipped ? { stage: pickStage(space.stages, skip.stage!) } : {}) };
   const resolve = body.resolve_adjustment === true;
+  const message = typeof body.message === "string" ? body.message.trim().slice(0, 2000) || null : null;
 
   if (existing) {
     const { data, error } = await db
@@ -79,10 +91,12 @@ export const POST = hermesRoute(async (req, { db }) => {
     await addEvent(db, existing.id, "updated", typeof body.message === "string" ? body.message : "Atualizada pelo Hermes", { fields: Object.keys(parsed.value) }, "hermes");
     if (skip.skipped) await addEvent(db, existing.id, "review_skipped", "Revisor desligado no espaço: foi direto para aprovação", {}, "hermes");
     if (resolve && existing.adjustment_requested_at) await addEvent(db, existing.id, "adjustment_resolved", "Ajuste resolvido pelo Hermes", {}, "hermes");
+    const version = await saveVersions(db, existing.id, existing, data, parsed.value, message);
     const scheduled = Object.keys(zernioIds(existing.zernio_post_ids));
     return Response.json({
       piece: data,
       created: false,
+      ...(version ? { version } : {}),
       ...(scheduled.length ? { warning: `Peça já agendada no Zernio (${scheduled.join(", ")}). Mudanças aqui não alteram o post agendado.` } : {}),
     });
   }
@@ -96,5 +110,6 @@ export const POST = hermesRoute(async (req, { db }) => {
   if (error) return bad(error.code === "23505" ? "Já existe peça com esse external_id neste espaço" : error.message, error.code === "23505" ? 409 : 500);
   await addEvent(db, data.id, "created", typeof body.message === "string" ? body.message : "Criada pelo Hermes", {}, "hermes");
   if (skip.skipped) await addEvent(db, data.id, "review_skipped", "Revisor desligado no espaço: foi direto para aprovação", {}, "hermes");
-  return Response.json({ piece: data, created: true }, { status: 201 });
+  const version = await saveVersions(db, data.id, null, data, parsed.value, message);
+  return Response.json({ piece: data, created: true, ...(version ? { version } : {}) }, { status: 201 });
 });

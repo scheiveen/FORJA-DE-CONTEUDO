@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSpaces } from "@/lib/data";
-import { STAGE_WAITING } from "@/lib/pieces";
+import { ERICK_ADJUST, STAGE_WAITING } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
 import { dayRange } from "@/lib/time";
 
@@ -37,7 +37,8 @@ export async function AvisosBar() {
   const { from, to } = dayRange("hoje", spaces[0]?.timezone ?? "America/Sao_Paulo");
   const [w, a] = await Promise.all([
     db.from("pieces").select("id", { count: "exact", head: true }).eq("stage", STAGE_WAITING).gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()),
-    db.from("pieces").select("id", { count: "exact", head: true }).not("adjustment_requested_at", "is", null),
+    // ajustes do revisor o Hermes resolve sozinho: não contam como pendência do Erick
+    db.from("pieces").select("id", { count: "exact", head: true }).not("adjustment_requested_at", "is", null).or(ERICK_ADJUST),
   ]);
   return <Bar waiting={w.count ?? 0} adjustments={a.count ?? 0} />;
 }
