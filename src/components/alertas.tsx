@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { HideOnHome } from "./hide-on-home";
 
 export type AlertRow = { id: string; tipo: string; mensagem: string; piece_id: string | null; criado_em: string; resolvido_em: string | null; notificado: boolean; space: { name: string } | null };
 
@@ -38,14 +39,21 @@ export function AlertStrip({ alerts }: { alerts: AlertRow[] }) {
   );
 }
 
-/** Faixa vermelha no topo de todas as telas com os alertas abertos. */
-export async function AlertasBar() {
-  const db = await createClient();
+export async function openAlerts(db: Awaited<ReturnType<typeof createClient>>) {
   const { data } = await db
     .from("alerts")
     .select("id, tipo, mensagem, piece_id, criado_em, resolvido_em, notificado, space:spaces(name)")
     .is("resolvido_em", null)
     .order("criado_em", { ascending: false })
     .limit(50);
-  return <AlertStrip alerts={(data ?? []) as unknown as AlertRow[]} />;
+  return (data ?? []) as unknown as AlertRow[];
+}
+
+/** Faixa vermelha no topo das telas com os alertas abertos (na Hoje eles já estão em "Precisa de você"). */
+export async function AlertasBar() {
+  return (
+    <HideOnHome>
+      <AlertStrip alerts={await openAlerts(await createClient())} />
+    </HideOnHome>
+  );
 }

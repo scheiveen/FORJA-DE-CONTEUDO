@@ -13,6 +13,8 @@ const MEDIDAS: [keyof Medidas, string, (v: number) => string][] = [
   ["cortes_por_seg", "Cortes/s", (v) => fmt(v)],
   ["quadros_vazios", "Quadros vazios", (v) => fmt(v)],
   ["silencio_max", "Silêncio máx.", (v) => `${fmt(v)} s`],
+  ["nota_copy", "Nota Copy", (v) => fmt(v)],
+  ["nota_execucao", "Nota Execução", (v) => fmt(v)],
 ];
 
 /** Pula o player da peça (card da Fila ou do detalhe) para o segundo do problema. */

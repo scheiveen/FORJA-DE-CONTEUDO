@@ -211,7 +211,7 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/review -d '{
 # 404 peça não existe · 409 a peça mudou depois de /pendentes (versao diferente)
 ```
 
-`aprovado` é opcional (padrão: nota ≥ mínimo); a etapa segue a nota. `versao` é opcional, mas evita aplicar parecer de uma versão antiga. Peça já agendada no Zernio só registra o parecer, sem mudar de etapa.
+`aprovado` é opcional (padrão: nota ≥ mínimo); `medidas.nota_copy` e `medidas.nota_execucao` (0–10, opcionais) aparecem na tela Hoje; a etapa segue a nota. `versao` é opcional, mas evita aplicar parecer de uma versão antiga. Peça já agendada no Zernio só registra o parecer, sem mudar de etapa.
 
 ### Alertas de saúde — `GET /api/cron/saude` e `/api/hermes/alertas`
 

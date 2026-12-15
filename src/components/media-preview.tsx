@@ -5,13 +5,15 @@ import type { ResolvedMedia } from "@/lib/media";
 
 // altura máxima 70vh: limitar a largura (70vh × proporção) mantém 9:16 ou 4:5 sem esticar
 const BOX = {
-  "9/16": { aspect: "aspect-[9/16]", cap: "max-w-[39.375vh]" },
-  "4/5": { aspect: "aspect-[4/5]", cap: "max-w-[56vh]" },
+  "9/16": { aspect: "aspect-[9/16]", cap: "max-w-[39.375vh]", full: "max-w-[calc(68dvh*0.5625)]" },
+  "4/5": { aspect: "aspect-[4/5]", cap: "max-w-[56vh]", full: "max-w-[calc(68dvh*0.8)]" },
 };
 
 /** Preview real: vídeo com player; várias mídias = carrossel com swipe (scroll-snap). */
-export function MediaPreview({ media, cover, ratio = "4/5" }: { media: ResolvedMedia[]; cover: string | null; ratio?: keyof typeof BOX }) {
-  const { aspect, cap } = BOX[ratio];
+/** full = tela cheia (visualizador): até 68% da altura, para a legenda aparecer logo abaixo, em vez de 70vh. */
+export function MediaPreview({ media, cover, ratio = "4/5", full = false }: { media: ResolvedMedia[]; cover: string | null; ratio?: keyof typeof BOX; full?: boolean }) {
+  const { aspect } = BOX[ratio];
+  const cap = full ? BOX[ratio].full : BOX[ratio].cap;
   const rowRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
 

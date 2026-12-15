@@ -1,97 +1,100 @@
 import { Suspense } from "react";
-import { QueueCard } from "@/components/queue-card";
-import { cardGrid, CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
+import { openAlerts } from "@/components/alertas";
+import { HojeView, type EmProducao } from "@/components/hoje-view";
+import { ListSkeleton, PageHeader } from "@/components/ui";
 import { getSpaces, toViews } from "@/lib/data";
+import { notasCopyExec, passoDe } from "@/lib/hoje";
+import { STAGE_SCHEDULED, STAGE_WAITING } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
-import { latestReviews, latestVersions } from "@/lib/reviews";
+import { latestReviews } from "@/lib/reviews";
+import { STAGE_REVIEW } from "@/lib/revisor";
 import { createClient } from "@/lib/supabase/server";
-import { DAY_FILTERS, dayLabel, dayRange, parseDayFilter } from "@/lib/time";
+import { dayLabel, dayRange, hourLabel } from "@/lib/time";
 
-// Aprovar copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
+// Aprovar daqui copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
 export const maxDuration = 60;
 
-type SP = Promise<Record<string, string | string[] | undefined>>;
-
-export default function FilaPage({ searchParams }: { searchParams: SP }) {
+export default function HojePage() {
   return (
     <main>
-      <PageHeader title="Fila do dia" />
-      <Suspense fallback={<CardSkeleton />}>
-        <Fila searchParams={searchParams} />
+      <PageHeader title="Hoje" />
+      <Suspense fallback={<ListSkeleton rows={5} />}>
+        <Hoje />
       </Suspense>
     </main>
   );
 }
 
-async function Fila({ searchParams }: { searchParams: SP }) {
-  const sp = await searchParams;
-  const dia = parseDayFilter(sp.dia);
-  const espaco = typeof sp.espaco === "string" ? sp.espaco : null;
+const firstLine = (t: string | null | undefined) => (t ?? "").trim().split(/\r?\n/)[0].slice(0, 140) || null;
 
+/** Mais recente por chave (linhas já vêm do mais novo para o mais velho). */
+function latestBy<T>(rows: T[] | null, key: (r: T) => string) {
+  const m = new Map<string, T>();
+  for (const r of rows ?? []) if (!m.has(key(r))) m.set(key(r), r);
+  return m;
+}
+
+async function Hoje() {
   const db = await createClient();
   const spaces = await getSpaces(db);
-  const selected = spaces.find((s) => s.slug === espaco) ?? null;
-  const tz = selected?.timezone ?? spaces[0]?.timezone ?? "America/Sao_Paulo";
-  const { from, to } = dayRange(dia, tz);
+  const tz = spaces[0]?.timezone ?? "America/Sao_Paulo";
+  const hoje = dayRange("hoje", tz);
+  const amanha = dayRange("amanha", tz);
 
-  let q = db.from("pieces").select("*").gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()).order("scheduled_at");
-  if (selected) q = q.eq("space_id", selected.id);
-  const { data: pieces, error } = await q;
-  if (error) throw new Error(error.message);
+  const [waitingQ, prodQ, schedQ, askQ, reqProdQ, alerts] = await Promise.all([
+    db.from("pieces").select("*").eq("stage", STAGE_WAITING).order("scheduled_at", { nullsFirst: false }).limit(30),
+    db.from("pieces").select("*").in("stage", ["Produção", STAGE_REVIEW]).order("scheduled_at", { nullsFirst: false }).limit(30),
+    db.from("pieces").select("id, codigo, title, platforms, scheduled_at, space_id").eq("stage", STAGE_SCHEDULED).gte("scheduled_at", hoje.from.toISOString()).lt("scheduled_at", amanha.to.toISOString()).order("scheduled_at"),
+    db.from("requests").select("id, titulo").eq("status", "aguardando_erick").order("updated_at", { ascending: false }).limit(20),
+    db.from("requests").select("id, titulo, piece_ids, workspace_id").eq("status", "em_producao").order("updated_at", { ascending: false }).limit(20),
+    openAlerts(db),
+  ]);
+  for (const r of [waitingQ, prodQ, schedQ, askQ, reqProdQ]) if (r.error) throw new Error(r.error.message);
+  const waiting = waitingQ.data ?? [];
+  const prod = prodQ.data ?? [];
+  const asks = askQ.data ?? [];
 
-  const ids = (pieces ?? []).map((p) => p.id);
-  const [views, reviews, versions] = await Promise.all([toViews(db, pieces, spaces), latestReviews(db, ids), latestVersions(db, ids)]);
+  // pedido em produção que já virou peça em Produção/Revisão aparece pela peça
+  const prodIds = prod.map((p) => p.id);
+  const reqProd = (reqProdQ.data ?? []).filter((r) => !r.piece_ids.some((id) => prodIds.includes(id)));
+
+  // lista vazia em .in() volta vazio no PostgREST
+  const [views, reviews, events, reqMsgs, linked] = await Promise.all([
+    toViews(db, waiting, spaces),
+    latestReviews(db, [...waiting.map((p) => p.id), ...prodIds]),
+    db.from("piece_events").select("piece_id, message, created_at").in("piece_id", prodIds).not("actor", "in", "(erick,cron)").not("message", "is", null).order("created_at", { ascending: false }).limit(200),
+    db.from("request_messages").select("request_id, texto, created_at").in("request_id", [...asks, ...reqProd].map((r) => r.id)).eq("autor", "hermes").order("created_at", { ascending: false }).limit(200),
+    db.from("pieces").select("id, stage").in("id", reqProd.flatMap((r) => r.piece_ids)),
+  ]);
+  const lastEvent = latestBy(events.data, (e) => e.piece_id);
+  const lastMsg = latestBy(reqMsgs.data, (m) => m.request_id);
+  const linkedStage = new Map((linked.data ?? []).map((p) => [p.id, p.stage]));
+  const tzOf = new Map(spaces.map((s) => [s.id, s.timezone]));
+
   const now = new Date();
-  const href = (o: { dia?: string; espaco?: string | null }) => {
-    const p = new URLSearchParams();
-    const d = o.dia ?? dia;
-    const e = o.espaco === undefined ? espaco : o.espaco;
-    if (d !== "hoje") p.set("dia", d);
-    if (e) p.set("espaco", e);
-    const s = p.toString();
-    return s ? `/?${s}` : "/";
-  };
-
-  // agrupa por dia (na semana) e mantém a ordem por hora
-  const groups = new Map<string, typeof views>();
-  for (const v of views) {
-    const key = dia === "semana" && v.scheduled_at ? dayLabel(v.scheduled_at, v.space.timezone) : "";
-    groups.set(key, [...(groups.get(key) ?? []), v]);
-  }
+  const emProducao: EmProducao[] = [
+    ...prod.map((p) => {
+      const ev = lastEvent.get(p.id);
+      const ptz = tzOf.get(p.space_id) ?? tz;
+      return { key: p.id, href: `/pecas/${p.id}`, codigo: p.codigo, titulo: p.title, passo: passoDe(p.stage), msg: ev ? { texto: firstLine(ev.message), hora: hourLabel(ev.created_at, ptz) } : null, notas: notasCopyExec(reviews.get(p.id)?.medidas) };
+    }),
+    ...reqProd.map((r) => {
+      const m = lastMsg.get(r.id);
+      const passo = Math.max(0, ...r.piece_ids.map((id) => passoDe(linkedStage.get(id) ?? null)));
+      return { key: r.id, href: `/pedidos/${r.id}`, codigo: null, titulo: r.titulo, passo, msg: m ? { texto: firstLine(m.texto), hora: hourLabel(m.created_at, tzOf.get(r.workspace_id) ?? tz) } : null, notas: null };
+    }),
+  ];
 
   return (
-    <div className="space-y-3 px-4 py-3">
-      <div className="snap-row -mx-4 flex gap-2 overflow-x-auto px-4">
-        {DAY_FILTERS.map((d) => (
-          <Chip key={d.value} href={href({ dia: d.value })} on={dia === d.value}>
-            {d.label}
-          </Chip>
-        ))}
-        <span className="mx-1 w-px shrink-0 bg-stone-800" />
-        <Chip href={href({ espaco: null })} on={!selected}>
-          Todos
-        </Chip>
-        {spaces.map((s) => (
-          <Chip key={s.id} href={href({ espaco: s.slug })} on={selected?.id === s.id}>
-            {s.name}
-          </Chip>
-        ))}
-      </div>
-
-      <p className="text-sm text-stone-400">
-        {views.length === 0 ? "Nada previsto." : `${views.length} peça${views.length > 1 ? "s" : ""}`} · {views.filter((v) => toQueueItem(v, now).scheduled).length} agendada(s)
-      </p>
-
-      {views.length === 0 && <Empty>Nenhuma peça com data neste período. O Hermes envia pela API ou você cria em Peças.</Empty>}
-
-      {[...groups.entries()].map(([day, list]) => (
-        <section key={day || "dia"} className={cardGrid}>
-          {day && <h2 className="col-span-full pt-2 text-sm font-semibold uppercase tracking-wide text-stone-400">{day}</h2>}
-          {list.map((v) => (
-            <QueueCard key={v.id} item={{ ...toQueueItem(v, now), review: reviews.get(v.id) ?? null, reviewerOn: v.space.review_enabled, version: versions.get(v.id) ?? null }} />
-          ))}
-        </section>
-      ))}
-    </div>
+    <HojeView
+      alerts={alerts}
+      asks={asks.map((r) => ({ ...r, pergunta: lastMsg.get(r.id)?.texto ?? null }))}
+      items={views.map((v) => ({ ...toQueueItem(v, now), review: reviews.get(v.id) ?? null }))}
+      emProducao={emProducao}
+      agendados={(schedQ.data ?? []).map((p) => {
+        const ptz = tzOf.get(p.space_id) ?? tz;
+        return { ...p, dia: new Date(p.scheduled_at!) < hoje.to ? "Hoje" : dayLabel(p.scheduled_at!, ptz), hora: hourLabel(p.scheduled_at!, ptz) };
+      })}
+    />
   );
 }

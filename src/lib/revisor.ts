@@ -3,7 +3,7 @@
 export const STAGE_REVIEW = "Revisão";
 
 export type Problem = { tipo: string; segundo?: number; descricao: string };
-export type Medidas = { lufs?: number; duracao?: number; cortes_por_seg?: number; quadros_vazios?: number; silencio_max?: number; palavras_proibidas?: string[] };
+export type Medidas = { lufs?: number; duracao?: number; cortes_por_seg?: number; quadros_vazios?: number; silencio_max?: number; nota_copy?: number; nota_execucao?: number; palavras_proibidas?: string[] };
 export type ReviewPayload = { nota: number; aprovado: boolean; problemas: Problem[]; sugestoes: string[]; medidas: Medidas; revisor: string; versao: string | null; resumo: string | null };
 
 export const DEFAULT_CRITERIA = `- Gancho nos 2 primeiros segundos.
@@ -16,7 +16,7 @@ export const DEFAULT_CRITERIA = `- Gancho nos 2 primeiros segundos.
 - Nada de IA falhando como tema.
 - Português natural.`;
 
-const NUM_MEDIDAS = ["lufs", "duracao", "cortes_por_seg", "quadros_vazios", "silencio_max"] as const;
+const NUM_MEDIDAS = ["lufs", "duracao", "cortes_por_seg", "quadros_vazios", "silencio_max", "nota_copy", "nota_execucao"] as const;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const num = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v.replace(",", "."))) ? Number(v.replace(",", ".")) : undefined;

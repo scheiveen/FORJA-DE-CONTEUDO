@@ -5,6 +5,12 @@ import { usePathname } from "next/navigation";
 
 const P = { strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", fill: "none", stroke: "currentColor" } as const;
 export const ICONS: Record<string, React.ReactNode> = {
+  hoje: (
+    <g {...P}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+    </g>
+  ),
   fila: <path {...P} d="M4 6h16M4 12h16M4 18h10" />,
   pedidos: (
     <g {...P}>
@@ -72,10 +78,11 @@ export function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 export const NAV_ITEMS = [
-  { href: "/", label: "Fila", icon: "fila" },
+  { href: "/", label: "Hoje", icon: "hoje" },
   { href: "/pedidos", label: "Pedidos", icon: "pedidos" },
-  { href: "/hermes", label: "Hermes", icon: "hermes" },
   { href: "/radar", label: "Radar", icon: "radar" },
+  { href: "/hermes", label: "Hermes", icon: "hermes" },
+  { href: "/fila", label: "Fila", icon: "fila" },
   { href: "/semana", label: "Semana", icon: "semana" },
   { href: "/ajustes", label: "Ajustes", icon: "ajustes" },
   { href: "/pecas", label: "Peças", icon: "pecas" },
@@ -83,8 +90,8 @@ export const NAV_ITEMS = [
   { href: "/alertas", label: "Alertas", icon: "alertas" },
   { href: "/espacos", label: "Espaços", icon: "espacos" },
 ];
-/** No celular cabem 5: o resto fica em "Mais". */
-const MOBILE = ["/", "/pedidos", "/hermes", "/semana"];
+/** No celular: 4 itens + "Mais" com o resto. */
+const MOBILE = ["/", "/pedidos", "/radar", "/hermes"];
 export const MORE_ITEMS = NAV_ITEMS.filter((it) => !MOBILE.includes(it.href));
 
 export type NavBadges = Record<string, number>;
