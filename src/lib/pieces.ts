@@ -6,8 +6,10 @@ import { FORMATS, PLATFORMS, type Format, type Platform } from "./zernio";
 
 export const DEFAULT_STAGES = ["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Aprovado", "Agendado", "Publicado"];
 export const STAGE_ADJUST = "Produção";
-/** Filtro PostgREST: ajuste pedido pelo Erick (ou antigo, sem origem). */
-export const ERICK_ADJUST = "adjustment_source.is.null,adjustment_source.eq.erick";
+/** Filtro PostgREST: ajuste pedido pelo Erick, na peça pronta ou no roteiro (ou antigo, sem origem). */
+export const ERICK_ADJUST = "adjustment_source.is.null,adjustment_source.in.(erick,roteiro)";
+/** Etapa em que o Erick aprova o plano antes do render. */
+export const STAGE_SCRIPT = "Roteiro";
 export const STAGE_WAITING = "Aguardando aprovação";
 /** Aprovada pelo Erick, ainda sem post no Zernio (falta escolher o horário e Agendar). */
 export const STAGE_APPROVED = "Aprovado";
@@ -17,7 +19,7 @@ export const STAGE_PUBLISHED = "Publicado";
 export const MATERIALS = ["3d", "react"] as const;
 export type Material = (typeof MATERIALS)[number];
 
-export const FORMAT_LABEL: Record<Format, string> = { reel: "Reel", carrossel: "Carrossel", short: "Short", story: "Story" };
+export const FORMAT_LABEL: Record<Format, string> = { reel: "Reel", carrossel: "Carrossel", short: "Short", story: "Story", post: "Post" };
 export const PLATFORM_LABEL: Record<Platform, string> = { instagram: "Instagram", youtube: "YouTube" };
 
 /** Etapa existente no espaço, ou a mais próxima disponível. */

@@ -49,6 +49,15 @@ describe("buildZernioPost", () => {
     expect(body.platforms[0]).toEqual({ platform: "instagram", accountId: "ig-acc" });
   });
 
+  it("post: 1 imagem, sem platformSpecificData; vídeo ou trial dão erro", () => {
+    const img = [{ type: "image" as const, url: "https://cdn.test/foto.jpg" }];
+    const { body } = buildZernioPost({ piece: { ...reel, format: "post" }, space, platform: "instagram", media: img, coverUrl: null, now: NOW });
+    expect(body.mediaItems).toEqual([{ type: "image", url: "https://cdn.test/foto.jpg" }]);
+    expect(body.platforms[0]).toEqual({ platform: "instagram", accountId: "ig-acc" });
+    expect(() => buildZernioPost({ piece: { ...reel, format: "post" }, space, platform: "instagram", media: video, coverUrl: null, now: NOW })).toThrow(/1 imagem/);
+    expect(() => buildZernioPost({ piece: { ...reel, format: "post", mode: "trial" }, space, platform: "instagram", media: img, coverUrl: null, now: NOW })).toThrow(/trial/);
+  });
+
   it("story vira contentType story", () => {
     const { body } = buildZernioPost({ piece: { ...reel, format: "story" }, space, platform: "instagram", media: video, coverUrl: "https://cdn.test/capa.jpg", now: NOW });
     expect(body.platforms[0].platformSpecificData).toEqual({ contentType: "story" });

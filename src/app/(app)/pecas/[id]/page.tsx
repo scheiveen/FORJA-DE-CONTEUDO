@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PieceForm } from "@/components/piece-form";
+import { PlanoCard } from "@/components/plano-card";
 import { QueueCard } from "@/components/queue-card";
 import { ReviewBody } from "@/components/review-panel";
 import { Tabs } from "@/components/tabs";
 import { PageHeader, PieceSkeleton } from "@/components/ui";
-import { getSpaces, toViews } from "@/lib/data";
+import { getSpaces, resolvePlanos, toViews } from "@/lib/data";
+import { planoStatus, readPlano } from "@/lib/plano";
 import { parseMedia } from "@/lib/media";
 import { zernioIds } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
@@ -44,6 +46,11 @@ const EVENT_LABEL: Record<string, string> = {
   review_exhausted: "Revisor não aprovou",
   published: "Publicada",
   metrics: "Métricas",
+  imported: "Importada do Zernio",
+  script_approved: "Roteiro aprovado",
+  script_change_requested: "Mudança no roteiro",
+  script_edited: "Roteiro editado",
+  script_skipped: "Roteiro sem aprovação",
 };
 
 async function Peca({ params }: { params: Promise<{ id: string }> }) {
@@ -59,10 +66,14 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
   const [[view], reviews, versions] = await Promise.all([toViews(db, [piece], spaces), allReviews(db, piece.id), pieceVersions(db, piece.id)]);
   const tz = view.space.timezone;
   const ids = zernioIds(piece.zernio_post_ids);
+  const [plano] = await resolvePlanos(db, [readPlano(piece.plano)]);
+  const scriptStatus = planoStatus(piece);
 
   return (
     <div className="grid grid-cols-1 gap-6 px-4 py-4 md:grid-cols-2 md:items-start">
-      <div className="min-w-0 space-y-2 md:sticky md:top-16">
+      <div className="min-w-0 space-y-3 md:sticky md:top-16">
+        {/* em Roteiro o plano é o que importa: fica acima do card da mídia, com Aprovar roteiro / Mudar */}
+        {plano && <PlanoCard pieceId={piece.id} plano={plano} status={scriptStatus} note={scriptStatus === "ajuste" ? piece.adjustment_note : null} open={scriptStatus !== null} />}
         <QueueCard
           item={{ ...toQueueItem(view, new Date()), review: reviews[0] ?? null, reviewerOn: view.space.review_enabled, version: versions.at(-1) ?? null, versions }}
           reviewOpen

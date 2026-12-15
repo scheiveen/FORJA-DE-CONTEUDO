@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { ResultsView, type ResultRow } from "@/components/results-view";
 import { ListSkeleton, Chip, PageHeader } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
-import { parsePeriod, PERIODS, summarize } from "@/lib/resultados";
+import { getSpaces, makeSigner } from "@/lib/data";
+import { isStorageRef, parseMedia, storagePath } from "@/lib/media";
+import { latestReadings, leituraLabel, parseOrigem, parsePeriod, PERIODS, summarize, videoKeysOf } from "@/lib/resultados";
 import { createClient } from "@/lib/supabase/server";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -22,6 +23,7 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const days = parsePeriod(sp.dias);
   const espaco = typeof sp.espaco === "string" ? sp.espaco : null;
+  const origem = parseOrigem(sp.origem);
   const db = await createClient();
   const spaces = await getSpaces(db);
   const selected = spaces.find((s) => s.slug === espaco) ?? null;
@@ -30,17 +32,29 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
 
   let q = db
     .from("pieces")
-    .select("id, codigo, title, space_id, format, mode, published_at, scheduled_at, platform_urls, piece_metrics(*)")
+    .select("id, codigo, title, space_id, format, mode, origem, caption, cover_url, media, published_at, scheduled_at, platform_urls, piece_metrics(*)")
     .or(`published_at.gte."${since}",and(published_at.is.null,stage.eq.Publicado,scheduled_at.gte."${since}")`)
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(500);
   if (selected) q = q.eq("space_id", selected.id);
+  if (origem) q = q.eq("origem", origem);
   const { data: pieces, error } = await q;
   if (error) throw new Error(error.message);
   const bySpace = new Map(spaces.map((s) => [s.id, s]));
 
-  const rows: ResultRow[] = pieces.map((p) => {
+  // miniatura: capa, senão a primeira imagem, senão o primeiro quadro do vídeo
+  const thumbs = pieces.map((p) => {
+    const media = parseMedia(p.media);
+    const first = media.find((m) => m.type === "image") ?? media[0];
+    return p.cover_url ? { url: p.cover_url, type: "image" as const } : first ? { url: first.url, type: first.type ?? ("image" as const) } : null;
+  });
+  const sign = await makeSigner(db, thumbs.map((t) => t?.url));
+  const resolved = await Promise.all(thumbs.map(async (t) => (t && isStorageRef(t.url) ? { ...t, url: await sign(storagePath(t.url)) } : t)));
+
+  const rows: ResultRow[] = pieces.map((p, i) => {
     const s = bySpace.get(p.space_id);
+    const metrics = latestReadings(p.piece_metrics);
+    const thumb = resolved[i];
     return {
       id: p.id,
       title: p.title,
@@ -51,16 +65,22 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
       spaceName: s?.name ?? null,
       tz: s?.timezone ?? "America/Sao_Paulo",
       urls: (p.platform_urls ?? {}) as Record<string, string>,
-      metrics: p.piece_metrics,
+      origem: p.origem,
+      thumb: thumb?.url ? { url: thumb.url, type: thumb.type } : null,
+      leitura: leituraLabel(metrics),
+      videoKeys: videoKeysOf(parseMedia(p.media), p.caption),
+      metrics,
     };
   });
 
-  const href = (o: { dias?: number; espaco?: string | null }) => {
+  const href = (o: { dias?: number; espaco?: string | null; origem?: string | null }) => {
     const u = new URLSearchParams();
     const d = o.dias ?? days;
     const e = o.espaco === undefined ? espaco : o.espaco;
     if (d !== 7) u.set("dias", String(d));
     if (e) u.set("espaco", e);
+    const og = o.origem === undefined ? origem : o.origem;
+    if (og) u.set("origem", og);
     const s = u.toString();
     return s ? `/resultados?${s}` : "/resultados";
   };
@@ -83,7 +103,17 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
           </Chip>
         ))}
       </div>
-      <p className="text-sm text-stone-400">Métricas gravadas 48h depois de publicar (cron /api/cron/metricas) ou enviadas pelo Hermes.</p>
+      <div className="snap-row -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Origem">
+        <Chip href={href({ origem: null })} on={!origem}>
+          Todas as origens
+        </Chip>
+        <Chip href={href({ origem: "forja" })} on={origem === "forja"}>
+          FORJA
+        </Chip>
+        <Chip href={href({ origem: "zernio" })} on={origem === "zernio"}>
+          Zernio
+        </Chip>
+      </div>
       <ResultsView summary={summarize(rows, days, now)} days={days} />
     </div>
   );

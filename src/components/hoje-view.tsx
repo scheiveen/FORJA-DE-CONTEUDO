@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { alertHref, TIPO_ALERTA, type AlertRow } from "./alertas";
 import { AprovadaCard, AprovarCard, PedidoCard, type Aprovada } from "./hoje-cards";
+import { PlanoCard } from "./plano-card";
 import type { QueueItem } from "./queue-card";
+import type { Plano } from "@/lib/plano";
 import { Badge, Codigo, Empty } from "./ui";
 import { notasCopyExec, PASSOS } from "@/lib/hoje";
 
 export type EmProducao = { key: string; href: string; codigo: string | null; titulo: string; passo: number; msg: { texto: string | null; hora: string } | null; notas: string | null };
+export type RoteiroItem = { id: string; codigo: string; title: string; plano: Plano };
 export type Agendado = { id: string; codigo: string; title: string; platforms: string[]; dia: string; hora: string };
 
 const h2 = "flex items-center gap-2 px-4 pb-2.5 pt-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-stone-400";
@@ -14,9 +17,9 @@ const count = "rounded-full bg-white/10 px-2 py-0.5 text-xs text-white";
 /** Seção vazia: uma linha, sem caixa. */
 const nada = "px-4 text-sm text-stone-500";
 
-/** Tela Hoje, na ordem do que pede decisão: alertas, peças para aprovar, perguntas do Hermes, aprovadas sem horário; depois o que está andando. */
-export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados }: { aprovadas: Aprovada[]; alerts: AlertRow[]; asks: { id: string; titulo: string; pergunta: string | null }[]; items: QueueItem[]; emProducao: EmProducao[]; agendados: Agendado[] }) {
-  const precisa = alerts.length + asks.length + items.length + aprovadas.length;
+/** Tela Hoje, na ordem do que pede decisão: alertas, roteiros para aprovar (antes do render), peças para aprovar, perguntas do Hermes, aprovadas sem horário; depois o que está andando. */
+export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados, roteiros = [] }: { roteiros?: RoteiroItem[]; aprovadas: Aprovada[]; alerts: AlertRow[]; asks: { id: string; titulo: string; pergunta: string | null }[]; items: QueueItem[]; emProducao: EmProducao[]; agendados: Agendado[] }) {
+  const precisa = alerts.length + asks.length + items.length + aprovadas.length + roteiros.length;
   return (
     <div className="pb-4">
       {precisa === 0 && (
@@ -38,6 +41,19 @@ export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados
             </article>
           ))}
         </div>
+      )}
+
+      {roteiros.length > 0 && (
+        <>
+          <h2 className={h2}>
+            Roteiros para aprovar<span className="rounded-full bg-accent-500/25 px-2 py-0.5 text-xs text-white">{roteiros.length}</span>
+          </h2>
+          <div className={grid}>
+            {roteiros.map((r) => (
+              <PlanoCard key={r.id} pieceId={r.id} plano={r.plano} status="pendente" head={{ codigo: r.codigo, title: r.title }} />
+            ))}
+          </div>
+        </>
       )}
 
       {items.length > 0 && (

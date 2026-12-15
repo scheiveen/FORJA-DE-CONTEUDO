@@ -223,6 +223,8 @@ export type Database = {
       }
       piece_metrics: {
         Row: {
+          leitura: string
+          lido_em: string
           avg_watch_seconds: number | null
           comments: number | null
           completion_rate: number | null
@@ -240,6 +242,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          leitura?: string
+          lido_em?: string
           avg_watch_seconds?: number | null
           comments?: number | null
           completion_rate?: number | null
@@ -256,6 +260,8 @@ export type Database = {
           views?: number | null
         }
         Update: {
+          leitura?: string
+          lido_em?: string
           avg_watch_seconds?: number | null
           comments?: number | null
           completion_rate?: number | null
@@ -403,6 +409,9 @@ export type Database = {
       }
       pieces: {
         Row: {
+          origem: string
+          plano: Json | null
+          roteiro_aprovado_em: string | null
           adjustment_note: string | null
           adjustment_source: string | null
           adjustment_requested_at: string | null
@@ -432,6 +441,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          origem?: string
+          plano?: Json | null
+          roteiro_aprovado_em?: string | null
           adjustment_note?: string | null
           adjustment_source?: string | null
           adjustment_requested_at?: string | null
@@ -460,6 +472,9 @@ export type Database = {
           zernio_post_ids?: NonNullable<Json>
         }
         Update: {
+          origem?: string
+          plano?: Json | null
+          roteiro_aprovado_em?: string | null
           adjustment_note?: string | null
           adjustment_source?: string | null
           adjustment_requested_at?: string | null
@@ -708,6 +723,7 @@ export type Database = {
       }
       spaces: {
         Row: {
+          require_script_approval: boolean
           created_at: string
           id: string
           name: string
@@ -724,6 +740,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          require_script_approval?: boolean
           created_at?: string
           id?: string
           name: string
@@ -739,6 +756,7 @@ export type Database = {
           zernio_youtube_account_id?: string | null
         }
         Update: {
+          require_script_approval?: boolean
           created_at?: string
           id?: string
           name?: string

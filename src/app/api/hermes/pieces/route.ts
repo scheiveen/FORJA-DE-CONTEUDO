@@ -3,6 +3,8 @@ import { stageOnSave } from "@/lib/revisor";
 import { bad, hermesRoute, isUuid, readJson } from "@/lib/hermes-api";
 import { normalizePieceInput, pickStage, STAGE_WAITING, zernioIds } from "@/lib/pieces";
 import type { DB } from "@/lib/data";
+import { parsePlano, scriptOnSave } from "@/lib/plano";
+import { STAGE_SCRIPT } from "@/lib/pieces";
 import { versionRows, type Snapshot } from "@/lib/versions";
 
 /** Grava v1, v2… quando mídia, legenda ou capa mudam. Falha aqui não desfaz o envio (só perde a versão). */
@@ -44,7 +46,7 @@ export const POST = hermesRoute(async (req, { db }) => {
   const body = await readJson(req);
   if (!body) return bad("Corpo JSON inválido");
 
-  let existing: { id: string; space_id: string; zernio_post_ids: unknown; adjustment_requested_at: string | null; media: unknown; caption: string; cover_url: string | null } | null = null;
+  let existing: { id: string; space_id: string; zernio_post_ids: unknown; adjustment_requested_at: string | null; adjustment_source: string | null; media: unknown; caption: string; cover_url: string | null } | null = null;
   let spaceId: string | null = null;
 
   if (body.space_id !== undefined) {
@@ -56,7 +58,7 @@ export const POST = hermesRoute(async (req, { db }) => {
     spaceId = s.id;
   }
 
-  const cols = "id, space_id, zernio_post_ids, adjustment_requested_at, media, caption, cover_url";
+  const cols = "id, space_id, zernio_post_ids, adjustment_requested_at, adjustment_source, media, caption, cover_url";
   if (body.id !== undefined) {
     if (!isUuid(body.id)) return bad("id inválido");
     const { data } = await db.from("pieces").select(cols).eq("id", body.id).maybeSingle();
@@ -74,10 +76,23 @@ export const POST = hermesRoute(async (req, { db }) => {
 
   const parsed = normalizePieceInput(body, { partial: !!existing, timezone: space.timezone, stages: space.stages });
   if (!parsed.ok) return bad(parsed.error);
+  // plano do roteiro (opcional): null apaga
+  let plano: { plano?: never } = {};
+  if (body.plano === null) plano = { plano: null as never };
+  else if (body.plano !== undefined) {
+    const p = parsePlano(body.plano);
+    if (!p.ok) return bad(p.error);
+    plano = { plano: p.value as never };
+  }
   // revisor desligado no espaço: Revisão pula direto para aprovação
   const skip = stageOnSave(parsed.value.stage, space.review_enabled);
-  const value = { ...parsed.value, media: parsed.value.media as never, ...(skip.skipped ? { stage: pickStage(space.stages, skip.stage!) } : {}) };
-  const resolve = body.resolve_adjustment === true;
+  // roteiro: o espaço que não exige aprovação manda a peça com plano direto para Produção
+  const script = scriptOnSave(parsed.value.stage, !!body.plano, space.require_script_approval);
+  const roteiro =
+    parsed.value.stage !== STAGE_SCRIPT ? {} : script.skipped ? { stage: pickStage(space.stages, script.stage!), roteiro_aprovado_em: new Date().toISOString() } : { roteiro_aprovado_em: null };
+  const value = { ...parsed.value, media: parsed.value.media as never, ...(skip.skipped ? { stage: pickStage(space.stages, skip.stage!) } : {}), ...plano, ...roteiro };
+  // roteiro refeito depois de um "Mudar": o plano novo já resolve o ajuste de roteiro
+  const resolve = body.resolve_adjustment === true || (!!body.plano && existing?.adjustment_source === "roteiro");
   const message = typeof body.message === "string" ? body.message.trim().slice(0, 2000) || null : null;
 
   if (existing) {
@@ -88,8 +103,9 @@ export const POST = hermesRoute(async (req, { db }) => {
       .select("*")
       .single();
     if (error) return bad(error.message, 500);
-    await addEvent(db, existing.id, "updated", typeof body.message === "string" ? body.message : "Atualizada pelo Hermes", { fields: Object.keys(parsed.value) }, "hermes");
+    await addEvent(db, existing.id, "updated", typeof body.message === "string" ? body.message : "Atualizada pelo Hermes", { fields: [...Object.keys(parsed.value), ...Object.keys(plano)] }, "hermes");
     if (skip.skipped) await addEvent(db, existing.id, "review_skipped", "Revisor desligado no espaço: foi direto para aprovação", {}, "hermes");
+    if (script.skipped) await addEvent(db, existing.id, "script_skipped", "Espaço não exige aprovação de roteiro: foi direto para Produção", {}, "hermes");
     if (resolve && existing.adjustment_requested_at) await addEvent(db, existing.id, "adjustment_resolved", "Ajuste resolvido pelo Hermes", {}, "hermes");
     const version = await saveVersions(db, existing.id, existing, data, parsed.value, message);
     const scheduled = Object.keys(zernioIds(existing.zernio_post_ids));
@@ -110,6 +126,7 @@ export const POST = hermesRoute(async (req, { db }) => {
   if (error) return bad(error.code === "23505" ? "Já existe peça com esse external_id neste espaço" : error.message, error.code === "23505" ? 409 : 500);
   await addEvent(db, data.id, "created", typeof body.message === "string" ? body.message : "Criada pelo Hermes", {}, "hermes");
   if (skip.skipped) await addEvent(db, data.id, "review_skipped", "Revisor desligado no espaço: foi direto para aprovação", {}, "hermes");
+  if (script.skipped) await addEvent(db, data.id, "script_skipped", "Espaço não exige aprovação de roteiro: foi direto para Produção", {}, "hermes");
   const version = await saveVersions(db, data.id, null, data, parsed.value, message);
   return Response.json({ piece: data, created: true, ...(version ? { version } : {}) }, { status: 201 });
 });

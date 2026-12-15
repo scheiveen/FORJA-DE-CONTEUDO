@@ -48,6 +48,7 @@ async function Espacos() {
                 minScore: Number(s.review_min_score),
                 maxRounds: s.review_max_rounds,
                 reviewEnabled: s.review_enabled,
+                scriptApproval: s.require_script_approval,
               }}
             />
           </div>
@@ -56,7 +57,7 @@ async function Espacos() {
       <details className="rounded-2xl border border-dashed border-stone-700 p-3">
         <summary className="cursor-pointer select-none font-semibold text-accent-300">+ Novo espaço</summary>
         <div className="mt-3">
-          <SpaceForm initial={{ name: "", timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES, ig: "", yt: "", criteria: DEFAULT_CRITERIA, minScore: 8, maxRounds: DEFAULT_MAX_ROUNDS, reviewEnabled: true }} />
+          <SpaceForm initial={{ name: "", timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES, ig: "", yt: "", criteria: DEFAULT_CRITERIA, minScore: 8, maxRounds: DEFAULT_MAX_ROUNDS, reviewEnabled: true, scriptApproval: true }} />
         </div>
       </details>
     </div>

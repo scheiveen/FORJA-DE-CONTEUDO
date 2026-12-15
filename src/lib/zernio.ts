@@ -8,8 +8,8 @@ export const ZERNIO_API = "https://zernio.com/api/v1";
 
 export type Platform = "instagram" | "youtube";
 export const PLATFORMS: Platform[] = ["instagram", "youtube"];
-export type Format = "reel" | "carrossel" | "short" | "story";
-export const FORMATS: Format[] = ["reel", "carrossel", "short", "story"];
+export type Format = "reel" | "carrossel" | "short" | "story" | "post";
+export const FORMATS: Format[] = ["reel", "carrossel", "short", "story", "post"];
 
 export type PieceForPost = {
   id: string;
@@ -93,6 +93,10 @@ export function buildZernioPost(args: {
     } else if (piece.format === "carrossel") {
       if (trial) throw new ZernioPayloadError("Teste (trial) só vale para reel, não para carrossel.");
       if (media.length < 2) throw new ZernioPayloadError("Carrossel precisa de pelo menos 2 mídias.");
+    } else if (piece.format === "post") {
+      // post = 1 imagem no feed, sem platformSpecificData
+      if (trial) throw new ZernioPayloadError("Teste (trial) só vale para reel, não para post.");
+      if (media.length !== 1 || hasVideo) throw new ZernioPayloadError("Post precisa de exatamente 1 imagem.");
     } else {
       if (!hasVideo) throw new ZernioPayloadError("Reel precisa de um vídeo.");
       if (coverUrl) psd.instagramThumbnail = coverUrl;

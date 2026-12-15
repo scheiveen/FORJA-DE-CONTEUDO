@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { approvePieceCore, schedulePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
-import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
+import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, STAGE_SCRIPT, stagesFromText, zernioIds } from "@/lib/pieces";
+import { readPlano } from "@/lib/plano";
 import { sendBackToReview } from "@/lib/review-flow";
 import { parseChatInput } from "@/lib/chat";
 import { DEFAULT_MAX_ROUNDS } from "@/lib/revisor";
@@ -76,6 +77,69 @@ export async function requestAdjustment(pieceId: string, note: string): Promise<
   refresh();
   if (warnings.length) return { ok: false, message: `Ajuste pedido, mas não consegui cancelar no Zernio — ${warnings.join(" | ")}. Cancele lá antes do horário.` };
   return { ok: true, message: `Ajuste pedido. A peça voltou para ${stage}.` };
+}
+
+// ---------------------------------------------------------------- roteiro (plano antes do render)
+
+async function loadScript(supabase: Awaited<ReturnType<typeof db>>, pieceId: string) {
+  const { data: piece } = await supabase.from("pieces").select("id, stage, caption, plano, space:spaces(stages)").eq("id", pieceId).maybeSingle();
+  const plano = piece ? readPlano(piece.plano) : null;
+  if (!piece || !plano) return { error: "Essa peça não tem plano de roteiro." } as const;
+  if (piece.stage !== STAGE_SCRIPT) return { error: `A peça já saiu de ${STAGE_SCRIPT} (está em ${piece.stage}).` } as const;
+  return { piece, plano, stages: (piece.space as unknown as { stages: string[] } | null)?.stages ?? [] } as const;
+}
+
+/** Aprovar roteiro: a peça vai para Produção e o Hermes pode renderizar. */
+export async function approveScript(pieceId: string): Promise<ApproveResult> {
+  const supabase = await db();
+  const r = await loadScript(supabase, pieceId);
+  if ("error" in r) return { ok: false, message: r.error! };
+  const stage = pickStage(r.stages, STAGE_ADJUST);
+  const { error } = await supabase
+    .from("pieces")
+    // a legenda aprovada no plano vira a legenda da peça, se ela ainda não tinha
+    .update({ stage, roteiro_aprovado_em: new Date().toISOString(), adjustment_requested_at: null, ...(r.piece.caption.trim() || !r.plano.legenda ? {} : { caption: r.plano.legenda }) })
+    .eq("id", pieceId);
+  if (error) return { ok: false, message: error.message };
+  await addEvent(supabase, pieceId, "script_approved", "Roteiro aprovado", { to_stage: stage });
+  refresh();
+  return { ok: true, message: `Roteiro aprovado. A peça foi para ${stage}.` };
+}
+
+/** Mudar: volta para o Hermes como ajuste de roteiro (a peça continua em Roteiro). */
+export async function requestScriptChange(pieceId: string, note: string): Promise<ApproveResult> {
+  const text = note.trim();
+  if (!text) return { ok: false, message: "Escreva o que precisa mudar." };
+  const supabase = await db();
+  const r = await loadScript(supabase, pieceId);
+  if ("error" in r) return { ok: false, message: r.error! };
+  const { error } = await supabase
+    .from("pieces")
+    .update({ adjustment_requested_at: new Date().toISOString(), adjustment_note: text.slice(0, 4000), adjustment_source: "roteiro", roteiro_aprovado_em: null })
+    .eq("id", pieceId);
+  if (error) return { ok: false, message: error.message };
+  await addEvent(supabase, pieceId, "script_change_requested", text, {});
+  refresh();
+  return { ok: true, message: "Mudança pedida. O Hermes vai refazer o roteiro." };
+}
+
+/** Edição do gancho e da legenda no card do plano, antes de aprovar. O texto antigo fica no histórico. */
+export async function saveScriptText(pieceId: string, gancho: string, legenda: string): Promise<ApproveResult> {
+  const supabase = await db();
+  const r = await loadScript(supabase, pieceId);
+  if ("error" in r) return { ok: false, message: r.error! };
+  const next = { gancho: gancho.trim().slice(0, 500), legenda: legenda.trim().slice(0, 5000) };
+  const before = { gancho: r.plano.gancho, legenda: r.plano.legenda };
+  if (next.gancho === before.gancho && next.legenda === before.legenda) return { ok: true, message: "Nada mudou." };
+  const { error } = await supabase
+    .from("pieces")
+    .update({ plano: { ...r.plano, ...next } as never })
+    .eq("id", pieceId);
+  if (error) return { ok: false, message: error.message };
+  const what = [next.gancho !== before.gancho && "gancho", next.legenda !== before.legenda && "legenda"].filter(Boolean).join(" e ");
+  await addEvent(supabase, pieceId, "script_edited", `Erick editou ${what} do roteiro`, { antes: before, depois: next });
+  refresh();
+  return { ok: true, message: "Salvo." };
 }
 
 export async function resolveAdjustment(pieceId: string) {
@@ -165,6 +229,7 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
     zernio_youtube_account_id: String(form.get("yt") ?? "").trim() || null,
     review_criteria: String(form.get("review_criteria") ?? "").trim() || null,
     review_enabled: form.get("review_enabled") === "on",
+    require_script_approval: form.get("require_script_approval") === "on",
     review_min_score: Math.min(10, Math.max(0, Number(String(form.get("review_min_score") ?? "8").replace(",", ".")) || 0)),
     review_max_rounds: Math.min(10, Math.max(1, Math.round(Number(form.get("review_max_rounds") ?? DEFAULT_MAX_ROUNDS)) || DEFAULT_MAX_ROUNDS)),
   };

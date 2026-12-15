@@ -65,7 +65,7 @@ B=http://localhost:3000; H="Authorization: Bearer $FORJA_HERMES_TOKEN"; J="Conte
 
 Upsert por `id`, ou por `space` + `external_id` (use o slug da peça do Hermes). Na criação, sem `stage`, entra em **Aguardando aprovação** se tiver mídia.
 
-**Código do material:** toda peça ganha um `codigo` na criação, que não muda depois: `RE01` (reel), `CA01` (carrossel), `SH01` (short), `ST01` (story), `3D01` e `RCT01`. Para 3D e React, mande `"material": "3d"` ou `"material": "react"` na criação (é ignorado em atualização). A numeração é por prefixo e nunca se repete; o `codigo` vem em todas as respostas de peça. Migration `20261213000006_codigos.sql`.
+**Código do material:** toda peça ganha um `codigo` na criação, que não muda depois: `RE01` (reel), `CA01` (carrossel), `PO01` (post de 1 imagem), `SH01` (short), `ST01` (story), `3D01` e `RCT01`. Para 3D e React, mande `"material": "3d"` ou `"material": "react"` na criação (é ignorado em atualização). A numeração é por prefixo e nunca se repete; o `codigo` vem em todas as respostas de peça. Migration `20261213000006_codigos.sql`.
 
 ```bash
 curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{
@@ -83,7 +83,7 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{
 }'
 ```
 
-Campos: `space` (slug) ou `space_id`; `title`; `format` (`reel|carrossel|short|story`); `platforms` (`instagram`, `youtube`); `mode` (`feed|trial`); `scheduled_at` (opcional: hora local do espaço `YYYY-MM-DDTHH:mm` ou ISO com fuso; ausente ou `null` = peça **sem horário**, pode mandar depois num novo POST); `caption`; `youtube_title`; `cover_url`; `media` (lista de URLs `https://`/`storage://` ou `{url, type}` com `type` `video|image`, na ordem); `stage`; `notes`; `message` (texto do evento no histórico); `resolve_adjustment` (true = tira da lista de Ajustes).
+Campos: `space` (slug) ou `space_id`; `title`; `format` (`reel|carrossel|post|short|story`; `post` = 1 imagem no Instagram); `platforms` (`instagram`, `youtube`); `mode` (`feed|trial`); `scheduled_at` (opcional: hora local do espaço `YYYY-MM-DDTHH:mm` ou ISO com fuso; ausente ou `null` = peça **sem horário**, pode mandar depois num novo POST); `caption`; `youtube_title`; `cover_url`; `media` (lista de URLs `https://`/`storage://` ou `{url, type}` com `type` `video|image`, na ordem); `stage`; `notes`; `message` (texto do evento no histórico); `resolve_adjustment` (true = tira da lista de Ajustes); `plano` (objeto, ver **Roteiro** abaixo).
 
 Reenvio após ajuste (atualiza só o que mandar):
 
@@ -94,6 +94,57 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{"space":"rush","extern
 Se a peça já tem post no Zernio, a resposta traz `warning` (mudanças não alteram o post agendado).
 
 **Versões:** todo envio que muda `media`, `caption` ou `cover_url` grava uma versão (`piece_versions`: `n`, mídia, capa, legenda e o `message` do envio) e a resposta traz `"version": N`. A criação com conteúdo é a v1; uma peça de antes do histórico ganha a v1 com o que tinha no primeiro envio que mudar algo. Mesmo conteúdo, ou campo não enviado, não cria versão. Só guarda as referências (`storage://`/`https://`); nada é apagado do Storage. No painel, o card mostra `vN · corrigido: <message>` e o detalhe da peça tem o seletor `v1 · v2 · v3`, que troca o player e a legenda para comparar.
+
+### Roteiro — aprovar o plano antes de renderizar
+
+O Hermes manda a peça em `stage: "Roteiro"` com o campo `plano`. O Erick vê o card **Plano** (Hoje e detalhe da peça) e escolhe **Aprovar roteiro** (peça vai para **Produção**) ou **Mudar** (texto ou ditado; volta como ajuste com `adjustment_source: "roteiro"` e a peça fica em Roteiro). Ele também pode editar gancho e legenda antes de aprovar (fica no histórico, evento `script_edited`). Só renderize o que vier em `status=aprovado`.
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{
+  "space": "rush",
+  "external_id": "2026-12-20-agenda-salao",
+  "title": "Agenda do salão",
+  "format": "reel",
+  "stage": "Roteiro",
+  "plano": {
+    "gancho": "Sábado, 10h: a Dona Célia marcou unha e a Bia esqueceu de confirmar",
+    "legenda": "Seu cliente reclama do mesmo atraso toda semana?\n\nComenta AGENDA.",
+    "roteiro": "Cena 1 — celular vibrando no balcão.\nNarração: ...",
+    "formato": "Reel 3D",
+    "duracao": "38s",
+    "storyboard": [
+      {"n": 1, "texto_na_tela": "SÁBADO, 10H", "imagem": "storage://rush/2026-12-20/cena1.jpg", "observacao": "Balcão do salão, luz da manhã"},
+      {"n": 2, "texto_na_tela": "A Bia esqueceu de confirmar", "observacao": "Corte seco para a agenda de papel"}
+    ],
+    "referencias": ["https://cdn.exemplo.com/ref1.jpg", "storage://rush/2026-12-20/ref2.jpg"],
+    "checklist": [
+      {"regra": "Gancho com dia e hora nos 2 primeiros segundos", "ok": true},
+      {"regra": "Print real no lugar de mockup", "ok": false}
+    ]
+  }
+}'
+# 400 se o plano for inválido: não é objeto, sem gancho/roteiro/storyboard, mais de 4 referências,
+#     imagem que não é https:// ou storage://, checklist sem "regra" ou com "ok" que não é true/false
+```
+
+`plano`: precisa de pelo menos `gancho`, `roteiro` ou `storyboard`; o resto é opcional (`gancho`, `legenda`, `roteiro`, `formato`, `duracao` em texto; `storyboard` = lista de `{n, texto_na_tela, imagem, observacao}`; `referencias` = até 4 imagens; `checklist` = lista de `{regra, ok}`). Imagens `storage://` são assinadas na hora de mostrar. `"plano": null` apaga o plano. Reenviar o `plano` de uma peça com ajuste de roteiro aberto resolve o ajuste sozinho (não precisa de `resolve_adjustment`) e ela volta a esperar o Erick.
+
+```bash
+# o que pode renderizar (aprovado, em Produção):
+curl -s -H "$H" "$B/api/hermes/roteiros?status=aprovado"
+# o que o Erick mandou mudar (refaça o plano e reenvie):
+curl -s -H "$H" "$B/api/hermes/roteiros?status=ajuste"
+# ainda esperando o Erick: ?status=pendente · sem status: os três · filtro opcional: space=rush
+# {"roteiros":[{"id","external_id","codigo","title","stage","format","mode","platforms","scheduled_at","caption",
+#   "plano":{...},"status":"aprovado"|"ajuste"|"pendente","adjustment_note","adjustment_requested_at",
+#   "roteiro_aprovado_em","updated_at","space":{"slug","name","timezone"}}]}
+# 400 status inválido
+```
+
+- `aprovado` = peça em **Produção** com `roteiro_aprovado_em` preenchido. Sai da lista quando o Hermes move a peça (Revisão, Aguardando aprovação…). A legenda do plano é copiada para `caption` na aprovação, se a peça ainda não tinha legenda.
+- **Exigir aprovação de roteiro** (Espaços, padrão ligado; coluna `spaces.require_script_approval`). Desligado, a peça enviada em Roteiro com plano vai direto para **Produção**, já como aprovada (evento `script_skipped`), e o resto do fluxo é o de sempre. Peça sem `plano` nunca é barrada.
+- Os ajustes de roteiro também aparecem em `GET /api/hermes/ajustes` (`adjustment_source: "roteiro"`) e na tela Ajustes.
+- Migration `20261216000002_roteiro.sql`: `pieces.plano`, `pieces.roteiro_aprovado_em`, `adjustment_source` aceita `roteiro`, `spaces.require_script_approval`, e a etapa **Roteiro** entra antes de Produção nos espaços que não tinham.
 
 ### Aprovar e agendar são passos separados
 
@@ -139,13 +190,13 @@ curl -s -H "$H" "$B/api/hermes/pieces?space=rush&from=2026-12-14T00:00:00-03:00&
 ```bash
 curl -s -H "$H" $B/api/hermes/ajustes
 # {"ajustes":[{"id","external_id","title","stage","adjustment_note","adjustment_requested_at",
-#   "adjustment_source":"erick"|"revisor","review_round":1,"space":{"slug","name","review_max_rounds":3},...}]}
+#   "adjustment_source":"erick"|"revisor"|"roteiro","review_round":1,"space":{"slug","name","review_max_rounds":3},...}]}
 
 # só os do revisor (o painel não mostra esses em Ajustes):
 curl -s -H "$H" $B/api/hermes/ajustes | python3 -c 'import sys,json;[print(a["title"],a["review_round"]) for a in json.load(sys.stdin)["ajustes"] if a["adjustment_source"]=="revisor"]'
 ```
 
-`adjustment_source`: `erick` = pedido no painel (Pedir ajuste); `revisor` = parecer reprovado. `review_round` = quantas reprovações seguidas a peça já teve. Ajustes de antes desta mudança foram classificados pelo texto (parecer começa com "Revisor (").
+`adjustment_source`: `erick` = pedido no painel (Pedir ajuste); `revisor` = parecer reprovado; `roteiro` = o Erick pediu mudança no plano (a peça continua em Roteiro). `review_round` = quantas reprovações seguidas a peça já teve. Ajustes de antes desta mudança foram classificados pelo texto (parecer começa com "Revisor (").
 
 ### Marcar publicado — `POST /api/hermes/pieces/:id/publicado`
 
@@ -158,7 +209,11 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/publicado -d '{"publis
 ```bash
 curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/metricas -d '{"platform":"instagram","views":1235,"reach":1061,"comments":4,"saves":12,"likes":43,"shares":0,"avg_watch_seconds":14.2}'
 # ou {"metrics":[{...instagram},{...youtube}]}
+# segunda leitura, aos 7 dias: acrescente "leitura":"7d" (padrão "48h"; outro valor = 400)
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/metricas -d '{"platform":"instagram","leitura":"7d","views":2100,"reach":1680}'
 ```
+
+Cada peça guarda uma linha por plataforma **e leitura** (`48h`, `7d`), com `lido_em`. Regravar a mesma leitura atualiza a linha; a de 7 dias não apaga a de 48h. Resultados mostra a mais recente, com o selo `48h` ou `7d`.
 
 ### Pedidos — `GET /api/hermes/requests`
 
@@ -322,15 +377,32 @@ curl -s -H "$H" "$B/api/hermes/radar/ideias?status=virou_pedido&dias=30"
 
 ### Atualização e notificações do painel
 
-O painel consulta `GET /api/painel/novidades` (sessão do Erick, não é do Hermes) a cada 10 s com a aba visível e a cada 30 s em segundo plano. Se algo mudou (etapa de peça, pedido, alerta, chat), a tela se atualiza sozinha. Com a aba em segundo plano, o aparelho mostra notificação de: peça em Aguardando aprovação, pedido em `aguardando_erick`, alerta novo e resposta do Hermes. Ativar em **Mais** (celular) ou no rodapé da barra lateral. No iPhone só funciona com a FORJA adicionada à Tela de Início. Com o app fechado não chega nada: isso precisaria de Web Push (chaves VAPID), que ainda não existe.
+O painel consulta `GET /api/painel/novidades` (sessão do Erick, não é do Hermes) a cada 10 s com a aba visível e a cada 30 s em segundo plano. Se algo mudou (etapa de peça, pedido, alerta, chat), a tela se atualiza sozinha. Com a aba em segundo plano, o aparelho mostra notificação de: roteiro para aprovar, peça em Aguardando aprovação, pedido em `aguardando_erick`, alerta novo e resposta do Hermes. Ativar em **Mais** (celular) ou no rodapé da barra lateral. No iPhone só funciona com a FORJA adicionada à Tela de Início. Com o app fechado não chega nada: isso precisaria de Web Push (chaves VAPID), que ainda não existe.
 
 ### Cron de métricas — `GET /api/cron/metricas`
 
 ```bash
-curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/metricas   # {"checked":N,"saved":M}
+curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/metricas
+# {"checked":N,"saved":M,"leituras":{"48h":X,"7d":Y}}
 ```
 
-Pega peças com post no Zernio, previstas há 48h–30 dias e ainda sem métrica naquela plataforma; busca `GET /analytics?platform=…&fromDate&toDate` (paginado), casa pelo id do post (`latePostId`), grava uma vez, marca **Publicado** e salva o link. Sem `CRON_SECRET` certo → 401; sem `ZERNIO_API_KEY` → 503. `vercel.json` agenda 1x por dia às 12:00 UTC (09h em São Paulo).
+Pega peças com post no Zernio previstas há 48h–30 dias; busca `GET /analytics?platform=…&fromDate&toDate` (paginado) e casa pelo id do post (`latePostId`). Grava a leitura **48h** quando a peça passa de 48h e a leitura **7d** quando passa de 7 dias (cada uma uma vez por plataforma; peça que já passou de 7 dias sem nenhuma leitura ganha só a de 7d). Na primeira leitura marca **Publicado** e salva o link. Sem `CRON_SECRET` certo → 401; sem `ZERNIO_API_KEY` → 503. `vercel.json` agenda 1x por dia às 12:00 UTC (09h em São Paulo).
+
+### Importar posts do Zernio — `GET /api/cron/importar-zernio`
+
+Traz para a FORJA o que foi publicado direto pelo Zernio, para Resultados medir tudo. Protegida pelo `CRON_SECRET` (o Hermes chama; não está no `vercel.json`).
+
+```bash
+curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/importar-zernio
+# {"checked":42,"created":37,"skipped":5,"errors":[],"spaces":[{"slug":"rush","checked":42,"created":37,"skipped":5}]}
+# 401 sem o segredo · 503 sem ZERNIO_API_KEY
+```
+
+- Para cada espaço, busca `GET /posts?status=published&accountId=<conta do espaço>&fromDate&toDate` (100 por página, até 20 páginas) dos últimos 30 dias, nas contas de Instagram e YouTube do espaço.
+- Post cujo id já está em `zernio_post_ids` de alguma peça é pulado. Os demais viram peça em **Publicado** com `origem = 'zernio'` e `external_id = zernio:<id do post>` (por isso rodar de novo não duplica).
+- Campos: `title` = 1ª linha da legenda (até 60 caracteres); `caption`; `format` = `reel` se vídeo (`short` se o post é só do YouTube), `carrossel` se várias imagens, `post` se 1 imagem, `story` se `contentType: "story"`; `mode` = `trial` se o reel tem `platformSpecificData.trialParams`; `platforms`, `published_at` (= `scheduled_at`), `platform_urls`, `zernio_post_ids`, `media` e `cover_url` (thumbnail do Zernio; sem ela, a 1ª imagem).
+- As métricas dessas peças chegam pelo cron de métricas, como as outras. Em Resultados, o filtro **origem** separa FORJA e Zernio.
+- Migration `20261216000001_resultados_zernio.sql`: `pieces.origem` (`forja` padrão, `zernio`), formato `post` (código `PO01`), `piece_metrics.leitura` e `lido_em`, chave `(piece_id, platform, leitura)`. **Aplicar antes de subir o código**: o código novo lê essas colunas, e o antigo para de gravar métricas quando a chave muda.
 
 ## 5. Verificado nesta entrega
 

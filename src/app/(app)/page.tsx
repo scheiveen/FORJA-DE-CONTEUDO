@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { openAlerts } from "@/components/alertas";
 import { HojeView, type EmProducao } from "@/components/hoje-view";
 import { ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces, toViews } from "@/lib/data";
+import { getSpaces, resolvePlanos, toViews } from "@/lib/data";
+import { readPlano } from "@/lib/plano";
 import { notasCopyExec, passoDe } from "@/lib/hoje";
-import { FORMAT_LABEL, STAGE_APPROVED, STAGE_SCHEDULED, STAGE_WAITING } from "@/lib/pieces";
+import { FORMAT_LABEL, STAGE_APPROVED, STAGE_SCHEDULED, STAGE_SCRIPT, STAGE_WAITING } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
 import { latestReviews } from "@/lib/reviews";
 import { STAGE_REVIEW } from "@/lib/revisor";
@@ -42,7 +43,7 @@ async function Hoje() {
   const hoje = dayRange("hoje", tz);
   const amanha = dayRange("amanha", tz);
 
-  const [waitingQ, prodQ, schedQ, askQ, reqProdQ, approvedQ, alerts] = await Promise.all([
+  const [waitingQ, prodQ, schedQ, askQ, reqProdQ, approvedQ, scriptQ, alerts] = await Promise.all([
     db.from("pieces").select("*").eq("stage", STAGE_WAITING).order("scheduled_at", { nullsFirst: false }).limit(30),
     db.from("pieces").select("*").in("stage", ["Produção", STAGE_REVIEW]).order("scheduled_at", { nullsFirst: false }).limit(30),
     db.from("pieces").select("id, codigo, title, platforms, scheduled_at, space_id").eq("stage", STAGE_SCHEDULED).gte("scheduled_at", hoje.from.toISOString()).lt("scheduled_at", amanha.to.toISOString()).order("scheduled_at"),
@@ -50,9 +51,11 @@ async function Hoje() {
     db.from("requests").select("id, titulo, piece_ids, workspace_id").eq("status", "em_producao").order("updated_at", { ascending: false }).limit(20),
     // aprovadas que ainda não foram para o Zernio: sem horário primeiro
     db.from("pieces").select("id, codigo, title, format, scheduled_at, space_id").eq("stage", STAGE_APPROVED).order("scheduled_at", { nullsFirst: true }).order("approved_at").limit(30),
+    // roteiros com plano esperando o Erick (os que voltaram com "Mudar" ficam com o Hermes)
+    db.from("pieces").select("id, codigo, title, plano").eq("stage", STAGE_SCRIPT).not("plano", "is", null).is("adjustment_requested_at", null).order("updated_at").limit(20),
     openAlerts(db),
   ]);
-  for (const r of [waitingQ, prodQ, schedQ, askQ, reqProdQ, approvedQ]) if (r.error) throw new Error(r.error.message);
+  for (const r of [waitingQ, prodQ, schedQ, askQ, reqProdQ, approvedQ, scriptQ]) if (r.error) throw new Error(r.error.message);
   const waiting = waitingQ.data ?? [];
   const prod = prodQ.data ?? [];
   const asks = askQ.data ?? [];
@@ -74,6 +77,9 @@ async function Hoje() {
   const linkedStage = new Map((linked.data ?? []).map((p) => [p.id, p.stage]));
   const tzOf = new Map(spaces.map((s) => [s.id, s.timezone]));
 
+  const scripts = scriptQ.data ?? [];
+  const planos = await resolvePlanos(db, scripts.map((p) => readPlano(p.plano)));
+
   const now = new Date();
   const emProducao: EmProducao[] = [
     ...prod.map((p) => {
@@ -90,6 +96,7 @@ async function Hoje() {
 
   return (
     <HojeView
+      roteiros={scripts.flatMap((p, i) => (planos[i] ? [{ id: p.id, codigo: p.codigo, title: p.title, plano: planos[i]! }] : []))}
       alerts={alerts}
       asks={asks.map((r) => ({ ...r, pergunta: lastMsg.get(r.id)?.texto ?? null }))}
       items={views.map((v) => ({ ...toQueueItem(v, now), review: reviews.get(v.id) ?? null }))}

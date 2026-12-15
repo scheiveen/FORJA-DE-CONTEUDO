@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MEDIA_BUCKET, isStorageRef, parseMedia, resolveMedia, resolveUrl, storagePath, type ResolvedMedia } from "./media";
+import type { Plano } from "./plano";
 import type { Database } from "./supabase/database.types";
 
 export type DB = SupabaseClient<Database>;
@@ -42,6 +43,19 @@ export async function toViews(db: DB, pieces: Piece[], spaces: Space[]): Promise
         resolvedMedia: await resolveMedia(parseMedia(p.media), sign),
         resolvedCover: await resolveUrl(p.cover_url, sign),
       })),
+  );
+}
+
+/** Plano do roteiro com as imagens storage:// trocadas por signed URLs (as que não assinam viram null/somem). */
+export async function resolvePlanos(db: DB, planos: (Plano | null)[]): Promise<(Plano | null)[]> {
+  const sign = await makeSigner(db, planos.flatMap((p) => (p ? [...p.referencias, ...p.storyboard.map((c) => c.imagem)] : [])));
+  return Promise.all(
+    planos.map(async (p) => {
+      if (!p) return null;
+      const referencias = (await Promise.all(p.referencias.map((u) => resolveUrl(u, sign)))).filter((u): u is string => !!u);
+      const storyboard = await Promise.all(p.storyboard.map(async (c) => ({ ...c, imagem: await resolveUrl(c.imagem, sign) })));
+      return { ...p, referencias, storyboard };
+    }),
   );
 }
 

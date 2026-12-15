@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { saveSpace, type FormState } from "@/app/(app)/actions";
 import { btnPrimary, inputCls, labelCls } from "./ui";
 
-export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string; criteria: string; minScore: number; maxRounds: number; reviewEnabled: boolean };
+export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string; criteria: string; minScore: number; maxRounds: number; reviewEnabled: boolean; scriptApproval: boolean };
 
 export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSpace, null);
@@ -44,6 +44,10 @@ export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
         </label>
         <textarea id={`stages-${p}`} name="stages" defaultValue={initial.stages.join("\n")} rows={7} className={inputCls} />
       </div>
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" name="require_script_approval" defaultChecked={initial.scriptApproval} className="size-5 shrink-0 accent-accent-500" />
+        Exigir aprovação de roteiro (peça com plano espera você antes do render)
+      </label>
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" name="review_enabled" defaultChecked={initial.reviewEnabled} className="size-5 accent-accent-500" />
         Revisor ligado (peça em Revisão espera o parecer do Hermes)

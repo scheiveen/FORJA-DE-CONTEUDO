@@ -1,6 +1,6 @@
 # FORJA — produto
 
-Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, carrossel, legenda, capa) e manda para a FORJA pela API. O Erick abre no celular, vê a fila do dia com o preview real, aprova (vai agendado para o Zernio) ou pede ajuste (volta para o Hermes). 48h depois de publicar, as métricas aparecem em Resultados.
+Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, carrossel, legenda, capa) e manda para a FORJA pela API. O Erick abre no celular, vê a fila do dia com o preview real, aprova (vai agendado para o Zernio) ou pede ajuste (volta para o Hermes). 48h depois de publicar (e de novo aos 7 dias), as métricas aparecem em Resultados, inclusive dos posts que saíram direto pelo Zernio.
 
 ## Quem usa
 
@@ -11,8 +11,9 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 
 - **Espaço** — uma marca/perfil (seed: **Rush**). Tem lista ordenada de etapas, contas do Zernio (Instagram e YouTube) e fuso horário. Datas da peça são mostradas e enviadas ao Zernio no fuso do espaço.
 - **Etapas padrão** — Pauta → Roteiro → Revisão → Produção → Aguardando aprovação → Aprovado → Agendado → Publicado. Editáveis por espaço. **Aprovado** = o Erick aprovou uma peça sem horário; falta **Agendar** (data/hora ou "Postar agora"), e só aí o post vai para o Zernio.
-- **Peça** — título, formato (reel, carrossel, short, story), plataformas (Instagram/YouTube), feed ou teste (trial reel), data/hora prevista, legenda, título do YouTube, capa, mídias em ordem, etapa, notas, histórico e ids dos posts no Zernio.
-- **Código** — toda peça tem um código curto que não muda: RE01 (reel), CA01 (carrossel), SH01 (short), ST01 (story), 3D01 e RCT01 (React). Aparece na Fila, Peças, Semana, Ajustes, Resultados, pedido, chat e notificações, e o Hermes busca por ele (`codigo=RE03`).
+- **Etapa Roteiro** — o Hermes manda o **plano** (gancho, legenda, roteiro, storyboard, referências, checklist de regras) e espera o Erick aprovar antes de renderizar. Dá para desligar por espaço (**Exigir aprovação de roteiro**).
+- **Peça** — título, formato (reel, carrossel, post, short, story), plataformas (Instagram/YouTube), feed ou teste (trial reel), data/hora prevista, legenda, título do YouTube, capa, mídias em ordem, etapa, notas, histórico e ids dos posts no Zernio.
+- **Código** — toda peça tem um código curto que não muda: RE01 (reel), CA01 (carrossel), PO01 (post), SH01 (short), ST01 (story), 3D01 e RCT01 (React). Aparece na Fila, Peças, Semana, Ajustes, Resultados, pedido, chat e notificações, e o Hermes busca por ele (`codigo=RE03`).
 - **Mídia** — URL `https://` externa ou arquivo no bucket privado `midias` do Supabase, gravado como `storage://<caminho>` e trocado por signed URL na hora de mostrar (1h) ou de mandar ao Zernio (7 dias).
 
 ## Telas
@@ -25,7 +26,7 @@ No topo das telas (menos na Hoje, que já mostra isso no corpo): **X aguardando 
 
 | Tela | O que faz |
 | --- | --- |
-| **Hoje** (home, `/`) | Uma tela para o celular. Seções separadas, na ordem do que pede decisão: alertas, **Para aprovar** (peças em Aguardando aprovação) e **Hermes perguntou** (pedidos em `aguardando_erick`, responder ali, com ditado). Cada peça vem com **Aprovar** e **Ajustar** no card (Ajustar abre o texto com microfone pt-BR e envia direto). Tocar na miniatura abre a peça em tela cheia: player 9:16 (carrossel com swipe), legenda logo abaixo e **Copiar legenda**. **Em produção agora**: peças em Produção/Revisão e pedidos `em_producao` com a última mensagem do Hermes, a barra Peguei → Roteiro → Render → Revisão → Pronto e as notas Copy/Execução quando o revisor manda. **Aprovadas sem horário**: peças em Aprovado, com **Agendar** no card. **Agendado hoje e amanhã**: lista compacta com horário. |
+| **Hoje** (home, `/`) | Uma tela para o celular. Seções separadas, na ordem do que pede decisão: alertas, **Roteiros para aprovar** (card Plano com **Aprovar roteiro** e **Mudar**), **Para aprovar** (peças em Aguardando aprovação) e **Hermes perguntou** (pedidos em `aguardando_erick`, responder ali, com ditado). Cada peça vem com **Aprovar** e **Ajustar** no card (Ajustar abre o texto com microfone pt-BR e envia direto). Tocar na miniatura abre a peça em tela cheia: player 9:16 (carrossel com swipe), legenda logo abaixo e **Copiar legenda**. **Em produção agora**: peças em Produção/Revisão e pedidos `em_producao` com a última mensagem do Hermes, a barra Peguei → Roteiro → Render → Revisão → Pronto e as notas Copy/Execução quando o revisor manda. **Aprovadas sem horário**: peças em Aprovado, com **Agendar** no card. **Agendado hoje e amanhã**: lista compacta com horário. |
 | **Fila** (`/fila`) | Peças com data no período (Hoje, Amanhã, Semana), filtro por espaço. Card por horário com player de vídeo ou carrossel com swipe, legenda (com **Copiar legenda**), **Aprovar** e **Ajustar** (com ditado). |
 | **Semana** | 7 dias a partir de hoje (← → navega), peças de todos os espaços. Cor por etapa, ícone por formato e feed/teste; tocar abre a peça. Grade dia × hora a partir de 768px, lista por dia no celular. Alerta quando dois posts do mesmo Instagram ficam a menos de 1h. |
 | **Pedidos** | Trabalho para o Hermes: **+ Novo pedido** (tipo, espaço, briefing, links, anexos no Storage, horário desejado, urgente). Lista por status (Aguardando Erick primeiro; concluídos e cancelados recolhidos). Detalhe com a conversa com o Hermes, campo de resposta, mudança de status e link para as peças geradas. Badge no menu com os pedidos em `aguardando_erick`. |
@@ -33,8 +34,8 @@ No topo das telas (menos na Hoje, que já mostra isso no corpo): **X aguardando 
 | **Radar** | Relatórios do Hermes sobre o perfil e os concorrentes (filtro perfil / concorrentes / todos, mais recente primeiro). Detalhe com o resumo, os destaques (cards no celular, tabela no desktop) e as ideias, com selo na recomendada. **Virar pedido** abre o + Novo pedido preenchido e marca a ideia; **Descartar** pede um motivo curto, que o Hermes lê para não repetir. Badge no menu com as ideias novas. |
 | **Ajustes** | Ajustes pedidos e ainda não resolvidos (o mesmo que o Hermes lê em `GET /api/hermes/ajustes`). |
 | **Peças** | Lista por espaço, criar e editar peça (com upload para o Storage), histórico. |
-| **Resultados** | Filtro por espaço e período (7, 14, 30 dias). Mediana de views por formato (Reel, Carrossel, Teste = reel trial, Short), ranking por views (soma IG + YT) com ★ para quem passou de 2× a mediana do formato, e o card de cada peça: views, alcance, comentários, salvamentos, retenção e curtidas. Só usa `piece_metrics`. |
-| **Espaços** | Editar/criar espaços (nome, fuso, contas Zernio, etapas). Botão Sair. |
+| **Resultados** | Filtro por espaço, período (7, 14, 30 dias) e origem (todas, FORJA, Zernio). Mediana de views por formato (Reel feed, Reel teste, Carrossel, Post, Short). Ranking por views (soma IG + YT) com miniatura, alcance, comentários, salvamentos, compartilhamentos, tempo médio e link do post; selo verde "N× a mediana" (2× ou mais) e vermelho "abaixo de metade da mediana"; selo da leitura (`48h` ou `7d`). **Teste × Feed** compara o mesmo vídeo quando saiu como teste e no feed. Peças publicadas sem métrica ficam em "Sem métricas ainda". |
+| **Espaços** | Editar/criar espaços (nome, fuso, contas Zernio, etapas, exigir aprovação de roteiro). Botão Sair. |
 
 ## Pedidos (entrada de trabalho)
 
@@ -54,16 +55,17 @@ As telas se atualizam sozinhas a cada 10 s (etapas, pedidos, alertas, chat), sem
 
 ## Fluxo
 
+0. (Com aprovação de roteiro ligada) Hermes manda a peça em **Roteiro** com o `plano`; Erick aprova (vai para **Produção**, o Hermes lê em `GET /api/hermes/roteiros?status=aprovado` e renderiza) ou pede mudança (o Hermes lê em `?status=ajuste` e reenvia o plano).
 1. Hermes cria a peça (`POST /api/hermes/pieces`) com mídias → etapa **Aguardando aprovação**.
 2. Erick abre a Hoje (ou a Fila) e:
    - **Aprovar** → um post no Zernio por plataforma (idempotente, `x-request-id = <peça>-<plataforma>`), grava os ids e vai para **Agendado**. Peça **sem horário**: Aprovar só leva para **Aprovado**; o post é criado depois, no **Agendar**.
    - **Ajustar** → escreve o que mudar; a peça volta para **Produção** e entra em Ajustes. Se já estava agendada, o post é cancelado no Zernio.
 3. Hermes lê `GET /api/hermes/ajustes`, refaz e reenvia a peça com `resolve_adjustment: true`.
-4. Depois de publicado: o cron diário grava as métricas 48h depois (e marca **Publicado** com o link), ou o Hermes usa `/publicado` e `/metricas`.
+4. Depois de publicado: o cron diário grava as métricas 48h depois (e marca **Publicado** com o link) e de novo aos 7 dias, ou o Hermes usa `/publicado` e `/metricas`.
 
 ## Regras do Zernio (vêm da operação real)
 
 - Instagram reel: capa em `instagramThumbnail`; teste (trial) leva `trialParams: {graduationStrategy: "MANUAL"}`. Trial só vale para reel.
-- Carrossel: imagens em ordem, sem `platformSpecificData`. Story: `contentType: "story"`.
+- Carrossel: imagens em ordem, sem `platformSpecificData`. Post: exatamente 1 imagem, só Instagram. Story: `contentType: "story"`.
 - YouTube: exatamente 1 vídeo, capa em `mediaItems[0].thumbnail`, `title` (≤100, `#shorts` nos Shorts), público, não infantil.
 - `scheduledFor` em hora local sem fuso + `timezone` do espaço.
