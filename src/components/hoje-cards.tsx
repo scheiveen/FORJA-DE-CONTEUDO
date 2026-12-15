@@ -10,15 +10,27 @@ import { ApproveAdjust, CopyCaption } from "./piece-actions";
 import type { QueueItem } from "./queue-card";
 import { Badge, btnGhost, btnPrimary, Codigo, inputCls } from "./ui";
 
-/** Miniatura: capa, senão a primeira imagem, senão o primeiro quadro do vídeo. */
+/** Miniatura: capa, senão a primeira imagem, senão o primeiro quadro do vídeo. Arquivo que não carrega vira "Sem prévia". */
 function Thumb({ item }: { item: QueueItem }) {
+  const [broken, setBroken] = useState(false);
   const m = item.media[0];
   const src = item.cover ?? (m?.type === "image" ? m.url : null);
-  if (src)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className="h-full w-full object-cover" />;
-  if (m?.type === "video") return <video src={`${m.url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />;
-  return <span className="flex h-full items-center justify-center text-xs text-stone-500">Sem mídia</span>;
+  if (!broken && src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        // a imagem pode falhar antes da hidratação, quando o onError ainda não existe
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth === 0) setBroken(true);
+        }}
+        onError={() => setBroken(true)}
+        className="h-full w-full object-cover"
+      />
+    );
+  if (!broken && m?.type === "video") return <video src={`${m.url}#t=0.1`} muted playsInline preload="metadata" onError={() => setBroken(true)} className="h-full w-full object-cover" />;
+  return <span className="flex h-full items-center justify-center px-1 text-center text-[11px] leading-tight text-stone-500">{m || src ? "Sem prévia" : "Sem mídia"}</span>;
 }
 
 /** Peça esperando o Erick: toca na miniatura para ver em tela cheia; Aprovar/Ajustar já no card. */
@@ -26,36 +38,39 @@ export function AprovarCard({ item, notas }: { item: QueueItem; notas: string | 
   const dlg = useRef<HTMLDialogElement>(null);
   const seal = reviewSeal(item.review ?? null, false);
   const ratio = item.format === "carrossel" ? "4/5" : "9/16";
+  const meta = [item.formatLabel, item.mode === "trial" ? "Teste" : null, item.media.length > 1 ? `${item.media.length} mídias` : null].filter(Boolean).join(" · ");
 
   return (
     <article className="glass flex min-w-0 flex-col gap-3 p-3" data-piece={item.id}>
-      <div className="flex min-w-0 gap-3">
+      <div className="flex min-w-0 flex-1 gap-3">
         <button
           type="button"
           onClick={() => dlg.current?.showModal()}
           aria-label={`Ver ${item.codigo} em tela cheia`}
-          className="relative h-32 w-[72px] shrink-0 overflow-hidden rounded-xl bg-black"
+          className="relative aspect-[9/16] w-[84px] shrink-0 self-start overflow-hidden rounded-xl bg-black ring-1 ring-white/10"
         >
           <Thumb item={item} />
-          <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-black/25 text-2xl text-white">
+          <span aria-hidden className="absolute bottom-1.5 left-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 pl-0.5 text-xs text-white backdrop-blur">
             ▶
           </span>
-          {item.media.length > 1 && <span className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-[10px] font-bold text-white">{item.media.length}</span>}
         </button>
         <div className="min-w-0 flex-1">
-          <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <span className="tabular text-base font-semibold">{item.hour}</span>
-            {item.urgent && <span className="inline-flex h-6 items-center rounded-full bg-warn px-2.5 text-xs font-bold text-stone-950">⏱ {item.urgent}</span>}
-            <Badge tone="sky">{item.formatLabel}</Badge>
-            {item.mode === "trial" && <Badge tone="orange">Teste</Badge>}
-            {seal && <Badge tone={seal.tone}>Nota {seal.nota}</Badge>}
+          <div className="flex items-center justify-between gap-2">
+            <span className={`tabular font-semibold ${item.when ? "text-lg" : "text-sm text-stone-400"}`}>{item.hour}</span>
+            {item.urgent && <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-warn px-2.5 text-xs font-bold text-stone-950">{item.urgent}</span>}
           </div>
-          <Link href={`/pecas/${item.id}`} className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">
-            <Codigo c={item.codigo} />
+          <Link href={`/pecas/${item.id}`} className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug">
             {item.title}
           </Link>
-          {notas && <p className="mt-1 text-xs font-semibold text-stone-300">{notas}</p>}
-          {seal?.failed && <p className="mt-1 line-clamp-2 text-xs font-semibold text-[#FF8A8A]">Revisor não aprovou: {seal.failed}</p>}
+          <p className="mt-1 truncate text-xs text-stone-400">
+            <span className="font-mono text-stone-300">{item.codigo}</span> · {meta}
+          </p>
+          {seal && (
+            <p className={`mt-2 line-clamp-2 break-words text-xs leading-snug ${seal.failed ? "text-[#FF8A8A]" : "text-stone-300"}`}>
+              <span className={`mr-1.5 inline-flex h-5 items-center rounded-md px-1.5 font-bold ${seal.failed ? "bg-[#F04848]/20" : "bg-[#22C55E]/15 text-[#4ADE80]"}`}>Nota {seal.nota}</span>
+              {seal.failed ?? notas}
+            </p>
+          )}
         </div>
       </div>
       <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} approved={item.approved} when={item.when} />
@@ -134,14 +149,17 @@ export function PedidoCard({ id, titulo, pergunta }: { id: string; titulo: strin
     });
 
   return (
-    <article className="glass flex min-w-0 flex-col gap-2 p-3">
-      <div className="flex items-center gap-2">
-        <Badge tone="orange">Pedido</Badge>
-        <Link href={`/pedidos/${id}`} className="min-w-0 flex-1 truncate text-[15px] font-semibold">
-          {titulo}
-        </Link>
-      </div>
-      {pergunta && <p className="line-clamp-4 whitespace-pre-wrap break-words rounded-xl bg-white/5 px-3 py-2 text-sm text-stone-200">Hermes: {pergunta}</p>}
+    <article className="glass flex min-w-0 flex-col gap-2.5 p-3">
+      <Link href={`/pedidos/${id}`} className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">
+        {titulo}
+      </Link>
+      {/* o corte de linhas fica no <p> de dentro: com padding no mesmo elemento sobra meia linha aparecendo */}
+      {pergunta && (
+        <div className="rounded-xl bg-white/5 px-3 py-2">
+          <p className="line-clamp-3 whitespace-pre-line break-words text-sm leading-snug text-stone-300">{pergunta}</p>
+        </div>
+      )}
+      <div className="mt-auto" />
       {open ? (
         <div className="space-y-2">
           <div className="flex items-start gap-2">
@@ -158,7 +176,7 @@ export function PedidoCard({ id, titulo, pergunta }: { id: string; titulo: strin
           </div>
         </div>
       ) : (
-        <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={() => setOpen(true)}>
+        <button type="button" className={`${btnGhost} min-h-12 text-[15px]`} onClick={() => setOpen(true)}>
           Responder
         </button>
       )}

@@ -8,41 +8,68 @@ import { notasCopyExec, PASSOS } from "@/lib/hoje";
 export type EmProducao = { key: string; href: string; codigo: string | null; titulo: string; passo: number; msg: { texto: string | null; hora: string } | null; notas: string | null };
 export type Agendado = { id: string; codigo: string; title: string; platforms: string[]; dia: string; hora: string };
 
-const h2 = "px-4 pb-2 pt-4 text-sm font-semibold uppercase tracking-[0.08em] text-stone-400";
+const h2 = "flex items-center gap-2 px-4 pb-2.5 pt-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-stone-400";
 const grid = "grid grid-cols-1 gap-3 px-4 md:grid-cols-2 xl:grid-cols-3";
+const count = "rounded-full bg-white/10 px-2 py-0.5 text-xs text-white";
+/** Seção vazia: uma linha, sem caixa. */
+const nada = "px-4 text-sm text-stone-500";
 
-/** Tela Hoje: o que precisa do Erick, o que o Hermes está produzindo e o que sai hoje e amanhã. */
+/** Tela Hoje, na ordem do que pede decisão: alertas, peças para aprovar, perguntas do Hermes, aprovadas sem horário; depois o que está andando. */
 export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados }: { aprovadas: Aprovada[]; alerts: AlertRow[]; asks: { id: string; titulo: string; pergunta: string | null }[]; items: QueueItem[]; emProducao: EmProducao[]; agendados: Agendado[] }) {
-  const precisa = alerts.length + asks.length + items.length;
+  const precisa = alerts.length + asks.length + items.length + aprovadas.length;
   return (
     <div className="pb-4">
-      <h2 className={h2}>
-        Precisa de você{precisa > 0 && <span className="ml-2 rounded-full bg-accent-500/25 px-2 py-0.5 text-xs text-white">{precisa}</span>}
-      </h2>
-      <div className={grid}>
-        {precisa === 0 && <Empty>Nada esperando você agora.</Empty>}
-        {alerts.map((a) => (
-          <article key={a.id} role="alert" className="flex min-w-0 flex-col gap-2 rounded-[22px] border border-[rgba(255,140,140,0.35)] bg-[rgba(190,28,38,0.45)] p-3 text-white">
-            <p className="text-sm">
-              <strong>{TIPO_ALERTA[a.tipo] ?? a.tipo}:</strong> <span className="break-words text-[#FDE2E2]">{a.mensagem}</span>
-            </p>
-            <Link href={alertHref(a)} className="flex min-h-12 items-center justify-center rounded-full bg-white text-[15px] font-bold text-[#9F1D24]">
-              {a.tipo === "conta_desconectada" ? "Reconectar" : "Ver"}
-            </Link>
-          </article>
-        ))}
-        {asks.map((r) => (
-          <PedidoCard key={r.id} id={r.id} titulo={r.titulo} pergunta={r.pergunta} />
-        ))}
-        {items.map((it) => (
-          <AprovarCard key={it.id} item={it} notas={notasCopyExec(it.review?.medidas)} />
-        ))}
-      </div>
+      {precisa === 0 && (
+        <div className="px-4 pt-2">
+          <Empty>Nada esperando você agora.</Empty>
+        </div>
+      )}
+
+      {alerts.length > 0 && (
+        <div className={`${grid} pt-2`}>
+          {alerts.map((a) => (
+            <article key={a.id} role="alert" className="flex min-w-0 flex-col gap-2 rounded-[22px] border border-[rgba(255,140,140,0.35)] bg-[rgba(190,28,38,0.45)] p-3 text-white">
+              <p className="text-sm">
+                <strong>{TIPO_ALERTA[a.tipo] ?? a.tipo}:</strong> <span className="break-words text-[#FDE2E2]">{a.mensagem}</span>
+              </p>
+              <Link href={alertHref(a)} className="mt-auto flex min-h-12 items-center justify-center rounded-full bg-white text-[15px] font-bold text-[#9F1D24]">
+                {a.tipo === "conta_desconectada" ? "Reconectar" : "Ver"}
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {items.length > 0 && (
+        <>
+          <h2 className={h2}>
+            Para aprovar<span className="rounded-full bg-accent-500/25 px-2 py-0.5 text-xs text-white">{items.length}</span>
+          </h2>
+          <div className={grid}>
+            {items.map((it) => (
+              <AprovarCard key={it.id} item={it} notas={notasCopyExec(it.review?.medidas)} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {asks.length > 0 && (
+        <>
+          <h2 className={h2}>
+            Hermes perguntou<span className={count}>{asks.length}</span>
+          </h2>
+          <div className={grid}>
+            {asks.map((r) => (
+              <PedidoCard key={r.id} id={r.id} titulo={r.titulo} pergunta={r.pergunta} />
+            ))}
+          </div>
+        </>
+      )}
 
       {aprovadas.length > 0 && (
         <>
           <h2 className={h2}>
-            Aprovadas sem horário<span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-xs text-white">{aprovadas.length}</span>
+            Aprovadas sem horário<span className={count}>{aprovadas.length}</span>
           </h2>
           <div className={grid}>
             {aprovadas.map((p) => (
@@ -53,8 +80,8 @@ export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados
       )}
 
       <h2 className={h2}>Em produção agora</h2>
+      {emProducao.length === 0 && <p className={nada}>O Hermes não está produzindo nada agora.</p>}
       <div className={grid}>
-        {emProducao.length === 0 && <Empty>O Hermes não está produzindo nada agora.</Empty>}
         {emProducao.map((p) => (
           <Link key={p.key} href={p.href} className="glass block min-w-0 space-y-2.5 p-3">
             <p className="truncate text-[15px] font-semibold">
@@ -75,7 +102,7 @@ export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados
       <h2 className={h2}>Agendado hoje e amanhã</h2>
       <div className="px-4">
         {agendados.length === 0 ? (
-          <Empty>Nada agendado para hoje e amanhã.</Empty>
+          <p className="text-sm text-stone-500">Nada agendado para hoje e amanhã.</p>
         ) : (
           <ul className="glass divide-y divide-white/5">
             {agendados.map((p) => (
