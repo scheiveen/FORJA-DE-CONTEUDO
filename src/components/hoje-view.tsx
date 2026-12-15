@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { alertHref, TIPO_ALERTA, type AlertRow } from "./alertas";
-import { AprovarCard, PedidoCard } from "./hoje-cards";
+import { AprovadaCard, AprovarCard, PedidoCard, type Aprovada } from "./hoje-cards";
 import type { QueueItem } from "./queue-card";
 import { Badge, Codigo, Empty } from "./ui";
 import { notasCopyExec, PASSOS } from "@/lib/hoje";
@@ -12,7 +12,7 @@ const h2 = "px-4 pb-2 pt-4 text-sm font-semibold uppercase tracking-[0.08em] tex
 const grid = "grid grid-cols-1 gap-3 px-4 md:grid-cols-2 xl:grid-cols-3";
 
 /** Tela Hoje: o que precisa do Erick, o que o Hermes está produzindo e o que sai hoje e amanhã. */
-export function HojeView({ alerts, asks, items, emProducao, agendados }: { alerts: AlertRow[]; asks: { id: string; titulo: string; pergunta: string | null }[]; items: QueueItem[]; emProducao: EmProducao[]; agendados: Agendado[] }) {
+export function HojeView({ alerts, asks, items, aprovadas, emProducao, agendados }: { aprovadas: Aprovada[]; alerts: AlertRow[]; asks: { id: string; titulo: string; pergunta: string | null }[]; items: QueueItem[]; emProducao: EmProducao[]; agendados: Agendado[] }) {
   const precisa = alerts.length + asks.length + items.length;
   return (
     <div className="pb-4">
@@ -38,6 +38,19 @@ export function HojeView({ alerts, asks, items, emProducao, agendados }: { alert
           <AprovarCard key={it.id} item={it} notas={notasCopyExec(it.review?.medidas)} />
         ))}
       </div>
+
+      {aprovadas.length > 0 && (
+        <>
+          <h2 className={h2}>
+            Aprovadas sem horário<span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-xs text-white">{aprovadas.length}</span>
+          </h2>
+          <div className={grid}>
+            {aprovadas.map((p) => (
+              <AprovadaCard key={p.id} item={p} />
+            ))}
+          </div>
+        </>
+      )}
 
       <h2 className={h2}>Em produção agora</h2>
       <div className={grid}>

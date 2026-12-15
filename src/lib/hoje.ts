@@ -12,6 +12,7 @@ export function passoDe(stage: string | null): number {
     case "Revisão":
       return 3;
     case "Aguardando aprovação":
+    case "Aprovado":
     case "Agendado":
     case "Publicado":
       return 4;

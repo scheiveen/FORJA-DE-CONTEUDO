@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_STAGES, mediaFromLines, normalizePieceInput, pickStage, slugify, stagesFromText } from "./pieces";
+import { DEFAULT_STAGES, mediaFromLines, normalizePieceInput, parseScheduleInput, pickStage, slugify, stagesFromText } from "./pieces";
 
 const opts = { partial: false, timezone: "America/Sao_Paulo", stages: DEFAULT_STAGES };
 
@@ -65,5 +65,25 @@ describe("helpers", () => {
     expect(normalizePieceInput({ title: "x", material: "" }, opts)).toEqual({ ok: true, value: { title: "x" } });
     expect(normalizePieceInput({ title: "x", material: "video" }, opts).ok).toBe(false);
     expect(normalizePieceInput({ material: "react" }, { ...opts, partial: true })).toEqual({ ok: true, value: {} });
+  });
+});
+
+describe("parseScheduleInput", () => {
+  const NOW = new Date("2026-12-15T12:00:00Z");
+  const tz = "America/Sao_Paulo";
+  it("scheduled_at local do espaço ou ISO; sem nada vale o horário que a peça já tem", () => {
+    expect(parseScheduleInput({ scheduled_at: "2026-12-16T19:30" }, tz, null, NOW)).toEqual({ ok: true, when: "2026-12-16T22:30:00.000Z", agora: false });
+    expect(parseScheduleInput({ scheduled_at: "2026-12-16T22:30:00Z" }, tz, null, NOW)).toEqual({ ok: true, when: "2026-12-16T22:30:00.000Z", agora: false });
+    expect(parseScheduleInput({}, tz, "2026-12-17T10:00:00+00:00", NOW)).toEqual({ ok: true, when: "2026-12-17T10:00:00+00:00", agora: false });
+  });
+  it("agora: true usa o instante atual", () => {
+    expect(parseScheduleInput({ agora: true }, tz, null, NOW)).toEqual({ ok: true, when: NOW.toISOString(), agora: true });
+  });
+  it("erros: nada informado, horário passado, os dois juntos, valores inválidos", () => {
+    expect(parseScheduleInput({}, tz, null, NOW)).toMatchObject({ ok: false, error: expect.stringMatching(/scheduled_at ou agora/) });
+    expect(parseScheduleInput({ scheduled_at: "2026-12-14T19:30" }, tz, null, NOW)).toMatchObject({ ok: false, error: expect.stringMatching(/já passou/) });
+    expect(parseScheduleInput({ agora: true, scheduled_at: "2026-12-16T19:30" }, tz, null, NOW)).toMatchObject({ ok: false });
+    expect(parseScheduleInput({ scheduled_at: "amanhã" }, tz, null, NOW)).toMatchObject({ ok: false, error: expect.stringMatching(/inválido/) });
+    expect(parseScheduleInput({ agora: "sim" }, tz, null, NOW)).toMatchObject({ ok: false });
   });
 });

@@ -58,7 +58,7 @@ export function AprovarCard({ item, notas }: { item: QueueItem; notas: string | 
           {seal?.failed && <p className="mt-1 line-clamp-2 text-xs font-semibold text-[#FF8A8A]">Revisor não aprovou: {seal.failed}</p>}
         </div>
       </div>
-      <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} />
+      <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} approved={item.approved} when={item.when} />
 
       <dialog
         ref={dlg}
@@ -88,10 +88,31 @@ export function AprovarCard({ item, notas }: { item: QueueItem; notas: string | 
             )}
           </section>
           <div className="sticky bottom-0 bg-[#0b0b0c]/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl">
-            <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} />
+            <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} approved={item.approved} when={item.when} />
           </div>
         </div>
       </dialog>
+    </article>
+  );
+}
+
+export type Aprovada = { id: string; codigo: string; title: string; formatLabel: string; hour: string; when: string };
+
+/** Peça já aprovada, sem post no Zernio: escolher o horário e Agendar (ou Postar agora). */
+export function AprovadaCard({ item }: { item: Aprovada }) {
+  return (
+    <article className="glass flex min-w-0 flex-col gap-3 p-3" data-piece={item.id}>
+      <div className="min-w-0">
+        <div className="mb-1 flex flex-wrap items-center gap-1.5">
+          <span className="tabular text-base font-semibold">{item.hour}</span>
+          <Badge tone="sky">{item.formatLabel}</Badge>
+        </div>
+        <Link href={`/pecas/${item.id}`} className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">
+          <Codigo c={item.codigo} />
+          {item.title}
+        </Link>
+      </div>
+      <ApproveAdjust pieceId={item.id} scheduled={false} approved when={item.when} />
     </article>
   );
 }

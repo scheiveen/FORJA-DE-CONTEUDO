@@ -4,12 +4,13 @@ import { HojeView, type EmProducao } from "@/components/hoje-view";
 import { ListSkeleton, PageHeader } from "@/components/ui";
 import { getSpaces, toViews } from "@/lib/data";
 import { notasCopyExec, passoDe } from "@/lib/hoje";
-import { STAGE_SCHEDULED, STAGE_WAITING } from "@/lib/pieces";
+import { FORMAT_LABEL, STAGE_APPROVED, STAGE_SCHEDULED, STAGE_WAITING } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
 import { latestReviews } from "@/lib/reviews";
 import { STAGE_REVIEW } from "@/lib/revisor";
 import { createClient } from "@/lib/supabase/server";
-import { dayLabel, dayRange, hourLabel } from "@/lib/time";
+import { dayLabel, dayRange, hourLabel, toLocalNaive } from "@/lib/time";
+import type { Format } from "@/lib/zernio";
 
 // Aprovar daqui copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
 export const maxDuration = 60;
@@ -41,15 +42,17 @@ async function Hoje() {
   const hoje = dayRange("hoje", tz);
   const amanha = dayRange("amanha", tz);
 
-  const [waitingQ, prodQ, schedQ, askQ, reqProdQ, alerts] = await Promise.all([
+  const [waitingQ, prodQ, schedQ, askQ, reqProdQ, approvedQ, alerts] = await Promise.all([
     db.from("pieces").select("*").eq("stage", STAGE_WAITING).order("scheduled_at", { nullsFirst: false }).limit(30),
     db.from("pieces").select("*").in("stage", ["Produção", STAGE_REVIEW]).order("scheduled_at", { nullsFirst: false }).limit(30),
     db.from("pieces").select("id, codigo, title, platforms, scheduled_at, space_id").eq("stage", STAGE_SCHEDULED).gte("scheduled_at", hoje.from.toISOString()).lt("scheduled_at", amanha.to.toISOString()).order("scheduled_at"),
     db.from("requests").select("id, titulo").eq("status", "aguardando_erick").order("updated_at", { ascending: false }).limit(20),
     db.from("requests").select("id, titulo, piece_ids, workspace_id").eq("status", "em_producao").order("updated_at", { ascending: false }).limit(20),
+    // aprovadas que ainda não foram para o Zernio: sem horário primeiro
+    db.from("pieces").select("id, codigo, title, format, scheduled_at, space_id").eq("stage", STAGE_APPROVED).order("scheduled_at", { nullsFirst: true }).order("approved_at").limit(30),
     openAlerts(db),
   ]);
-  for (const r of [waitingQ, prodQ, schedQ, askQ, reqProdQ]) if (r.error) throw new Error(r.error.message);
+  for (const r of [waitingQ, prodQ, schedQ, askQ, reqProdQ, approvedQ]) if (r.error) throw new Error(r.error.message);
   const waiting = waitingQ.data ?? [];
   const prod = prodQ.data ?? [];
   const asks = askQ.data ?? [];
@@ -90,6 +93,17 @@ async function Hoje() {
       alerts={alerts}
       asks={asks.map((r) => ({ ...r, pergunta: lastMsg.get(r.id)?.texto ?? null }))}
       items={views.map((v) => ({ ...toQueueItem(v, now), review: reviews.get(v.id) ?? null }))}
+      aprovadas={(approvedQ.data ?? []).map((p) => {
+        const ptz = tzOf.get(p.space_id) ?? tz;
+        return {
+          id: p.id,
+          codigo: p.codigo,
+          title: p.title,
+          formatLabel: FORMAT_LABEL[p.format as Format] ?? p.format,
+          hour: p.scheduled_at ? `${dayLabel(p.scheduled_at, ptz)} ${hourLabel(p.scheduled_at, ptz)}` : "Sem horário",
+          when: p.scheduled_at ? toLocalNaive(new Date(p.scheduled_at), ptz).slice(0, 16) : "",
+        };
+      })}
       emProducao={emProducao}
       agendados={(schedQ.data ?? []).map((p) => {
         const ptz = tzOf.get(p.space_id) ?? tz;

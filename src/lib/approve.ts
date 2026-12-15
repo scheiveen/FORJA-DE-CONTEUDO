@@ -1,11 +1,12 @@
 import "server-only";
 import { addEvent, makeSigner, type DB, type Piece, type Space } from "./data";
 import { inferMediaType, parseMedia, type ResolvedMedia } from "./media";
-import { pickStage, STAGE_SCHEDULED, zernioIds } from "./pieces";
+import { parseScheduleInput, pickStage, STAGE_APPROVED, STAGE_SCHEDULED, zernioIds } from "./pieces";
 import { buildZernioPost, buildZernioUpdates, createZernioPost, updateZernioPost, zernioChangedFields, ZernioPayloadError, type Platform } from "./zernio";
 import { uploadStorageRefs, ZernioUploadError } from "./zernio-media";
 
-export type ApproveResult = { ok: boolean; message: string };
+/** `status` = HTTP sugerido quando `ok` é false (a API do Hermes devolve; o painel ignora). */
+export type ApproveResult = { ok: boolean; message: string; status?: number };
 
 // Signed URL curta só para o servidor ler o arquivo do Storage e copiar para o Zernio (ver zernio-media.ts).
 const READ_URL_TTL = 15 * 60;
@@ -96,28 +97,73 @@ export async function syncScheduledCore(
   return { status: "done", ok: true, events, message: `Salvo e atualizado no Zernio (${updates.map((u) => u.platform).join(" + ")}).` };
 }
 
-/** Aprova a peça: cria um post no Zernio por plataforma (idempotente) e marca Agendado. */
-export async function approvePieceCore(db: DB, pieceId: string, apiKey: string | undefined): Promise<ApproveResult> {
-  if (!apiKey) return { ok: false, message: "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio." };
+const NO_KEY = "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio.";
 
+async function loadPiece(db: DB, pieceId: string) {
   const { data: piece, error } = await db.from("pieces").select("*, space:spaces(*)").eq("id", pieceId).maybeSingle();
-  if (error || !piece) return { ok: false, message: "Peça não encontrada." };
-  const space = piece.space as unknown as NonNullable<typeof piece.space>;
+  if (error || !piece) return null;
+  return { piece, space: piece.space as unknown as Space };
+}
 
+/**
+ * Aprovar. Peça com horário: agenda no Zernio e vai para Agendado (como sempre).
+ * Peça sem horário: só vai para Aprovado, sem chamar o Zernio; o horário vem depois (schedulePieceCore).
+ */
+export async function approvePieceCore(db: DB, pieceId: string, apiKey: string | undefined): Promise<ApproveResult> {
+  const found = await loadPiece(db, pieceId);
+  if (!found) return { ok: false, message: "Peça não encontrada.", status: 404 };
+  const { piece, space } = found;
+
+  if (!piece.scheduled_at && !Object.keys(zernioIds(piece.zernio_post_ids)).length) {
+    if (piece.published_at) return { ok: true, message: "A peça já foi publicada." };
+    if (piece.stage === STAGE_APPROVED) return { ok: true, message: "Já estava aprovada. Falta agendar." };
+    const { error } = await db.from("pieces").update({ stage: STAGE_APPROVED, approved_at: new Date().toISOString(), adjustment_requested_at: null }).eq("id", piece.id);
+    if (error) return { ok: false, message: error.message, status: 500 };
+    await addEvent(db, piece.id, "approved", "Aprovada sem horário", { from_stage: piece.stage });
+    return { ok: true, message: "Aprovada. Falta escolher o horário para agendar." };
+  }
+  if (!apiKey) return { ok: false, message: NO_KEY, status: 503 };
+  return sendToZernio(db, piece, space, apiKey, {});
+}
+
+/**
+ * Agendar uma peça Aprovada: grava o horário (ou "agora") e só então cria o post no Zernio.
+ * Usado pelo botão Agendar e por POST /api/hermes/pieces/:id/agendar.
+ */
+export async function schedulePieceCore(
+  db: DB,
+  pieceId: string,
+  input: { scheduled_at?: unknown; agora?: unknown },
+  apiKey: string | undefined,
+  actor = "erick",
+): Promise<ApproveResult> {
+  const found = await loadPiece(db, pieceId);
+  if (!found) return { ok: false, message: "Peça não encontrada.", status: 404 };
+  const { piece, space } = found;
+  if (piece.stage !== STAGE_APPROVED) return { ok: false, message: `Só dá para agendar peça na etapa ${STAGE_APPROVED} (esta está em ${piece.stage}).`, status: 409 };
+  const parsed = parseScheduleInput(input, space.timezone, piece.scheduled_at);
+  if (!parsed.ok) return { ok: false, message: parsed.error, status: 400 };
+  if (!apiKey) return { ok: false, message: NO_KEY, status: 503 };
+  return sendToZernio(db, { ...piece, scheduled_at: parsed.when }, space, apiKey, { publishNow: parsed.agora, actor });
+}
+
+/** Cria um post no Zernio por plataforma (idempotente), grava o horário usado e marca Agendado. */
+async function sendToZernio(db: DB, piece: Piece, space: Space, apiKey: string, opts: { publishNow?: boolean; actor?: string }): Promise<ApproveResult> {
+  const actor = opts.actor ?? "erick";
   const ids = zernioIds(piece.zernio_post_ids);
   const todo = (piece.platforms as Platform[]).filter((p) => !ids[p]);
   if (!todo.length) return { ok: true, message: "Já estava agendada no Zernio." };
 
   const media = parseMedia(piece.media);
   const build = (m: ResolvedMedia[], coverUrl: string | null) =>
-    todo.map((platform) => ({ platform, ...buildZernioPost({ piece, space, platform, media: m, coverUrl }) }));
+    todo.map((platform) => ({ platform, ...buildZernioPost({ piece, space, platform, media: m, coverUrl, publishNow: opts.publishNow }) }));
 
   // valida o payload antes de subir qualquer arquivo: se uma plataforma tem erro, nada sai
   const asIs = media.map((m) => ({ type: m.type ?? inferMediaType(m.url), url: m.url }));
   try {
     build(asIs, piece.cover_url);
   } catch (e) {
-    if (e instanceof ZernioPayloadError) return { ok: false, message: e.message };
+    if (e instanceof ZernioPayloadError) return { ok: false, message: e.message, status: 400 };
     throw e;
   }
 
@@ -127,20 +173,22 @@ export async function approvePieceCore(db: DB, pieceId: string, apiKey: string |
     const z = await toZernioUrls(db, piece, apiKey);
     built = build(z.media, z.cover);
   } catch (e) {
-    if (e instanceof ZernioUploadError) return { ok: false, message: `A mídia não foi para o Zernio: ${e.message}. Nada foi agendado.` };
-    if (e instanceof ZernioPayloadError) return { ok: false, message: e.message };
+    if (e instanceof ZernioUploadError) return { ok: false, message: `A mídia não foi para o Zernio: ${e.message}. Nada foi agendado.`, status: 502 };
+    if (e instanceof ZernioPayloadError) return { ok: false, message: e.message, status: 400 };
     throw e;
   }
 
   const errors: string[] = [];
+  let sent = 0;
   for (const b of built) {
     const r = await createZernioPost(b.body, b.requestId, apiKey);
     if (r.ok) {
       ids[b.platform] = r.id;
-      await addEvent(db, piece.id, "zernio_scheduled", `Agendado no Zernio (${b.platform})`, { platform: b.platform, post_id: r.id, scheduledFor: b.body.scheduledFor, status: r.status ?? null });
+      sent++;
+      await addEvent(db, piece.id, "zernio_scheduled", opts.publishNow ? `Enviado ao Zernio para postar agora (${b.platform})` : `Agendado no Zernio (${b.platform})`, { platform: b.platform, post_id: r.id, scheduledFor: b.body.scheduledFor ?? null, publishNow: !!opts.publishNow, status: r.status ?? null }, actor);
     } else {
       errors.push(`${b.platform}: ${r.error}`);
-      await addEvent(db, piece.id, "zernio_error", r.error, { platform: b.platform, http_status: r.httpStatus ?? null });
+      await addEvent(db, piece.id, "zernio_error", r.error, { platform: b.platform, http_status: r.httpStatus ?? null }, actor);
     }
   }
 
@@ -150,11 +198,15 @@ export async function approvePieceCore(db: DB, pieceId: string, apiKey: string |
     .from("pieces")
     .update({
       zernio_post_ids: ids,
-      ...(allDone ? { stage: pickStage(stages, STAGE_SCHEDULED), approved_at: new Date().toISOString(), adjustment_requested_at: null } : {}),
+      // horário escolhido no Agendar: só grava se algum post foi criado com ele
+      ...(sent ? { scheduled_at: piece.scheduled_at } : {}),
+      ...(allDone ? { stage: pickStage(stages, STAGE_SCHEDULED), approved_at: piece.approved_at ?? new Date().toISOString(), adjustment_requested_at: null } : {}),
     })
     .eq("id", piece.id);
-  if (allDone) await addEvent(db, piece.id, "approved", "Aprovada");
+  // peça que já estava Aprovada não ganha um segundo "Aprovada" no histórico
+  if (allDone && piece.stage !== STAGE_APPROVED) await addEvent(db, piece.id, "approved", "Aprovada", {}, actor);
 
-  if (errors.length) return { ok: false, message: `Erro no Zernio — ${errors.join(" | ")}` };
-  return { ok: true, message: `Agendada no Zernio (${built.map((b) => b.platform).join(" + ")}).` };
+  if (errors.length) return { ok: false, message: `Erro no Zernio — ${errors.join(" | ")}`, status: 502 };
+  const where = built.map((b) => b.platform).join(" + ");
+  return { ok: true, message: opts.publishNow ? `Enviada ao Zernio para postar agora (${where}).` : `Agendada no Zernio (${where}).` };
 }

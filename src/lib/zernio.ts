@@ -33,8 +33,9 @@ export type ZernioPostBody = {
   content: string;
   mediaItems: ZernioMediaItem[];
   platforms: ZernioPlatformEntry[];
-  scheduledFor: string;
-  timezone: string;
+  scheduledFor?: string;
+  timezone?: string;
+  publishNow?: true; // "Postar agora": sem scheduledFor
 };
 
 export class ZernioPayloadError extends Error {}
@@ -62,13 +63,17 @@ export function buildZernioPost(args: {
   media: ResolvedMedia[];
   coverUrl: string | null;
   now?: Date;
+  publishNow?: boolean;
 }): { requestId: string; body: ZernioPostBody } {
   const { piece, space, platform, media, coverUrl } = args;
   const now = args.now ?? new Date();
 
-  if (!piece.scheduled_at) throw new ZernioPayloadError("A peça não tem data/hora prevista.");
-  const when = new Date(piece.scheduled_at);
-  if (when.getTime() < now.getTime() - 60_000) throw new ZernioPayloadError("O horário previsto já passou. Mude a data/hora antes de aprovar.");
+  let when: Date | null = null;
+  if (!args.publishNow) {
+    if (!piece.scheduled_at) throw new ZernioPayloadError("A peça não tem data/hora prevista.");
+    when = new Date(piece.scheduled_at);
+    if (when.getTime() < now.getTime() - 60_000) throw new ZernioPayloadError("O horário previsto já passou. Mude a data/hora antes de aprovar.");
+  }
   if (media.length === 0) throw new ZernioPayloadError("A peça não tem mídia.");
   if (media.some((m) => !m.url)) throw new ZernioPayloadError("Uma das mídias não pôde ser lida do Storage.");
 
@@ -107,8 +112,7 @@ export function buildZernioPost(args: {
       content: piece.caption,
       mediaItems,
       platforms: [{ platform, accountId, ...(platformSpecificData ? { platformSpecificData } : {}) }],
-      scheduledFor: toLocalNaive(when, space.timezone),
-      timezone: space.timezone,
+      ...(when ? { scheduledFor: toLocalNaive(when, space.timezone), timezone: space.timezone } : { publishNow: true as const }),
     },
   };
 }

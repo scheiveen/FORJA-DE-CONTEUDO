@@ -27,6 +27,16 @@ describe("buildZernioPost", () => {
     });
   });
 
+  it("Postar agora: publishNow no lugar de scheduledFor/timezone, mesmo sem horário na peça", () => {
+    const { body } = buildZernioPost({ piece: { ...reel, scheduled_at: null }, space, platform: "instagram", media: video, coverUrl: null, now: NOW, publishNow: true });
+    expect(body).toEqual({
+      content: "Legenda\n\nLink na bio.",
+      mediaItems: [{ type: "video", url: "https://cdn.test/v.mp4" }],
+      platforms: [{ platform: "instagram", accountId: "ig-acc" }],
+      publishNow: true,
+    });
+  });
+
   it("reel de teste leva trialParams MANUAL", () => {
     const { body } = buildZernioPost({ piece: { ...reel, mode: "trial" }, space, platform: "instagram", media: video, coverUrl: "https://cdn.test/capa.jpg", now: NOW });
     expect(body.platforms[0].platformSpecificData).toEqual({ instagramThumbnail: "https://cdn.test/capa.jpg", trialParams: { graduationStrategy: "MANUAL" } });

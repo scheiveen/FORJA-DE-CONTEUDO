@@ -118,7 +118,7 @@ export function WeekView({ pieces, days, tz }: { pieces: WeekPiece[]; days: stri
       <details className="text-xs text-stone-400">
         <summary className="cursor-pointer">Legenda</summary>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Agendado", "Publicado"].map((s) => (
+          {["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Aprovado", "Agendado", "Publicado"].map((s) => (
             <span key={s} className={`rounded-md border px-1.5 py-0.5 ${stageTone(s, false)}`}>
               {s}
             </span>

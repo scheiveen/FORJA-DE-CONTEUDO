@@ -43,6 +43,7 @@ export const STAGE_COLOR: Record<string, [string, string]> = {
   Revisão: ["#22D3EE", "rgba(34,211,238,0.12)"],
   Produção: ["#FB923C", "rgba(251,146,60,0.13)"],
   "Aguardando aprovação": ["#FFD33F", "rgba(255,211,63,0.13)"],
+  Aprovado: ["#5EEAD4", "rgba(45,212,191,0.13)"],
   Agendado: ["#8FB0FF", "rgba(46,107,255,0.18)"],
   Publicado: ["#4ADE80", "rgba(34,197,94,0.12)"],
 };

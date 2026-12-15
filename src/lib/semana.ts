@@ -70,6 +70,7 @@ export function stageTone(stage: string, adjustment: boolean) {
       "Revisão": "border-amber-500/50 bg-amber-500/15 text-amber-100",
       "Produção": "border-sky-500/50 bg-sky-500/15 text-sky-100",
       "Aguardando aprovação": "border-accent-500/60 bg-accent-500/20 text-accent-100",
+      Aprovado: "border-teal-500/50 bg-teal-500/15 text-teal-100",
       Agendado: "border-emerald-500/50 bg-emerald-500/15 text-emerald-100",
       Publicado: "border-teal-400/40 bg-teal-400/10 text-teal-100",
     }[stage] ?? "border-stone-600 bg-stone-800 text-stone-200"

@@ -63,7 +63,7 @@ async function Lista({ searchParams }: { searchParams: SP }) {
                     <Codigo c={p.codigo} />
                     {p.title}
                   </span>
-                  <span className="shrink-0 font-mono text-xs text-stone-400">{p.scheduled_at ? `${dayLabel(p.scheduled_at, tz)} ${hourLabel(p.scheduled_at, tz)}` : "sem data"}</span>
+                  <span className="shrink-0 font-mono text-xs text-stone-400">{p.scheduled_at ? `${dayLabel(p.scheduled_at, tz)} ${hourLabel(p.scheduled_at, tz)}` : "Sem horário"}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {urgentLabel(p, now) && <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">⏰ {urgentLabel(p, now)}</span>}

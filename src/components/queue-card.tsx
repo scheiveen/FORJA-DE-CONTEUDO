@@ -14,7 +14,8 @@ import { reviewSeal } from "@/lib/revisor";
 export type QueueItem = {
   id: string;
   title: string;
-  hour: string;
+  hour: string; // "19:30" ou "Sem horário"
+  when: string; // horário local "YYYY-MM-DDTHH:mm" (vazio = sem horário)
   codigo: string;
   spaceName: string;
   format: string;
@@ -30,6 +31,7 @@ export type QueueItem = {
   reviewRound: number;
   maxRounds: number;
   scheduled: boolean; // já tem post no Zernio para todas as plataformas
+  approved: boolean; // etapa Aprovado, sem post no Zernio: falta Agendar
   done: boolean; // etapa Agendado/Publicado
   urgent: string | null; // não aprovada e sai em menos de 2h
   review?: ReviewView | null; // último parecer do revisor
@@ -112,7 +114,7 @@ export function QueueCard({ item, reviewOpen }: { item: QueueItem; reviewOpen?: 
       {/* rodapé: no desktop os botões ficam alinhados na base de cards de alturas diferentes */}
       <div className="mt-auto">
         <div className="mt-3">
-          <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} />
+          <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} approved={item.approved} when={item.when} />
         </div>
 
         <Link href={`/hermes?peca=${item.id}`} className="mt-1 flex min-h-11 items-center justify-center gap-2 text-sm font-medium text-accent-300">

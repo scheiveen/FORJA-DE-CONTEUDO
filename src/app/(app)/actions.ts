@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { approvePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
+import { approvePieceCore, schedulePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, stagesFromText, zernioIds } from "@/lib/pieces";
 import { sendBackToReview } from "@/lib/review-flow";
@@ -25,6 +25,18 @@ export async function approvePiece(pieceId: string): Promise<ApproveResult> {
     const r = await approvePieceCore(supabase, pieceId, process.env.ZERNIO_API_KEY?.trim() || undefined);
     refresh();
     return r;
+  } catch (e) {
+    return { ok: false, message: `Erro inesperado: ${(e as Error).message}` };
+  }
+}
+
+/** Agendar uma peça Aprovada: `when` = "YYYY-MM-DDTHH:mm" no fuso do espaço, ou `agora` para postar já. */
+export async function schedulePiece(pieceId: string, when: string | null, agora = false): Promise<ApproveResult> {
+  const supabase = await db();
+  try {
+    const r = await schedulePieceCore(supabase, pieceId, agora ? { agora: true } : { scheduled_at: when || undefined }, process.env.ZERNIO_API_KEY?.trim() || undefined);
+    refresh();
+    return { ok: r.ok, message: r.message };
   } catch (e) {
     return { ok: false, message: `Erro inesperado: ${(e as Error).message}` };
   }

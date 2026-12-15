@@ -1,21 +1,35 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { approvePiece, requestAdjustment } from "@/app/(app)/actions";
+import { approvePiece, requestAdjustment, schedulePiece } from "@/app/(app)/actions";
 import { appendText, MicButton } from "./mic";
-import { btnGhost, btnPrimary, inputCls } from "./ui";
+import { btnGhost, btnPrimary, inputCls, labelCls } from "./ui";
 
-/** Aprovar em 1 toque; Ajustar abre o texto (com ditado) ali mesmo e envia direto. */
-export function ApproveAdjust({ pieceId, scheduled }: { pieceId: string; scheduled: boolean }) {
+/**
+ * Aprovar em 1 toque; Ajustar abre o texto (com ditado) ali mesmo e envia direto.
+ * Peça sem horário: Aprovar só muda a etapa. Peça Aprovada (`approved`): Agendar abre data/hora e "Postar agora".
+ * `when` = horário local da peça ("YYYY-MM-DDTHH:mm", vazio = sem horário).
+ */
+export function ApproveAdjust({ pieceId, scheduled, approved = false, when = "" }: { pieceId: string; scheduled: boolean; approved?: boolean; when?: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
+  const [picking, setPicking] = useState(false);
+  const [date, setDate] = useState(when);
+  const [confirmNow, setConfirmNow] = useState(false);
 
   const approve = () =>
     start(async () => {
       const r = await approvePiece(pieceId);
       setMsg({ ok: r.ok, text: r.message });
+    });
+  const schedule = (agora: boolean) =>
+    start(async () => {
+      const r = await schedulePiece(pieceId, agora ? null : date, agora);
+      setMsg({ ok: r.ok, text: r.message });
+      setConfirmNow(false);
+      if (r.ok) setPicking(false);
     });
   const ask = () =>
     start(async () => {
@@ -44,14 +58,46 @@ export function ApproveAdjust({ pieceId, scheduled }: { pieceId: string; schedul
             </button>
           </div>
         </div>
+      ) : picking ? (
+        <div className="space-y-2">
+          <label className="block min-w-0">
+            <span className={labelCls}>Data e hora</span>
+            <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className={`${inputCls} min-w-0`} />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={btnGhost} onClick={() => (confirmNow ? schedule(true) : setConfirmNow(true))} disabled={pending}>
+              {confirmNow ? "Confirmar agora" : "Postar agora"}
+            </button>
+            <button type="button" className={btnPrimary} onClick={() => schedule(false)} disabled={pending || !date}>
+              {pending ? "Enviando…" : "Agendar"}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center justify-center text-sm text-stone-400"
+            onClick={() => {
+              setPicking(false);
+              setConfirmNow(false);
+            }}
+            disabled={pending}
+          >
+            Cancelar
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={`${btnGhost} min-h-14 text-base lg:min-h-12`} onClick={() => setOpen(true)} disabled={pending}>
             Ajustar
           </button>
-          <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={approve} disabled={pending || scheduled}>
-            {scheduled ? "Agendada ✓" : pending ? "Agendando…" : "Aprovar"}
-          </button>
+          {approved ? (
+            <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={() => setPicking(true)} disabled={pending}>
+              Agendar
+            </button>
+          ) : (
+            <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={approve} disabled={pending || scheduled}>
+              {scheduled ? "Agendada ✓" : pending ? (when ? "Agendando…" : "Aprovando…") : "Aprovar"}
+            </button>
+          )}
         </div>
       )}
       {msg && (

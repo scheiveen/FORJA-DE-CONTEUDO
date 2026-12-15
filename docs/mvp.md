@@ -32,7 +32,7 @@ Roteiro de teste no celular (ou DevTools em 390px):
 
 1. Entre. A **Fila** abre em Hoje. Sem peças: "Nada previsto".
 2. Crie uma peça de teste pela API (curl abaixo) com data de hoje → aparece na Fila com o player/carrossel.
-3. **Aprovar** sem `ZERNIO_API_KEY` → mensagem vermelha "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio." (nada quebra).
+3. **Aprovar** numa peça **sem horário** → vai para **Aprovado** (não chama o Zernio) e aparece em Hoje → "Aprovadas sem horário"; ali, **Agendar** abre data/hora e "Postar agora". **Aprovar** numa peça com horário, sem `ZERNIO_API_KEY` → mensagem vermelha "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio." (nada quebra).
 4. **Pedir ajuste** → escreva, Enviar → "Ajuste pedido. A peça voltou para Produção."; aparece em **Ajustes** e em `GET /api/hermes/ajustes`.
 5. **Peças → Nova**: crie com upload de arquivo (vai para o bucket privado como `storage://…`).
 6. **Resultados**: grave métricas com o curl `/metricas` e veja o card.
@@ -45,7 +45,7 @@ Roteiro de teste no celular (ou DevTools em 390px):
 | `NEXT_PUBLIC_SUPABASE_URL` | app (Vercel) | URL do projeto |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | app (Vercel) | chave pública (`sb_publishable_`) |
 | `SUPABASE_SECRET_KEY` | app (Vercel, servidor) | API do Hermes, cron, signed URLs (`sb_secret_`) |
-| `ZERNIO_API_KEY` | app (Vercel, servidor) | Aprovar → POST /posts; cancelar no Pedir ajuste; cron de métricas. Vazia hoje. |
+| `ZERNIO_API_KEY` | app (Vercel, servidor) | Aprovar (peça com horário) e Agendar → POST /posts; cancelar no Pedir ajuste; cron de métricas. Vazia hoje. |
 | `CRON_SECRET` | app (Vercel) e Hermes | protege `/api/cron/metricas` e `/api/cron/saude` (a Vercel manda `Authorization: Bearer $CRON_SECRET`) |
 | `SUPABASE_ACCESS_TOKEN` | só local | Management API (migrations, tipos). Não vai para a Vercel. |
 | `FORJA_HERMES_TOKEN` | só Hermes/local | Bearer da API do Hermes. O app não lê; valida pelo sha256 em `api_tokens`. |
@@ -83,7 +83,7 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{
 }'
 ```
 
-Campos: `space` (slug) ou `space_id`; `title`; `format` (`reel|carrossel|short|story`); `platforms` (`instagram`, `youtube`); `mode` (`feed|trial`); `scheduled_at` (hora local do espaço `YYYY-MM-DDTHH:mm` ou ISO com fuso); `caption`; `youtube_title`; `cover_url`; `media` (lista de URLs `https://`/`storage://` ou `{url, type}` com `type` `video|image`, na ordem); `stage`; `notes`; `message` (texto do evento no histórico); `resolve_adjustment` (true = tira da lista de Ajustes).
+Campos: `space` (slug) ou `space_id`; `title`; `format` (`reel|carrossel|short|story`); `platforms` (`instagram`, `youtube`); `mode` (`feed|trial`); `scheduled_at` (opcional: hora local do espaço `YYYY-MM-DDTHH:mm` ou ISO com fuso; ausente ou `null` = peça **sem horário**, pode mandar depois num novo POST); `caption`; `youtube_title`; `cover_url`; `media` (lista de URLs `https://`/`storage://` ou `{url, type}` com `type` `video|image`, na ordem); `stage`; `notes`; `message` (texto do evento no histórico); `resolve_adjustment` (true = tira da lista de Ajustes).
 
 Reenvio após ajuste (atualiza só o que mandar):
 
@@ -94,6 +94,29 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces -d '{"space":"rush","extern
 Se a peça já tem post no Zernio, a resposta traz `warning` (mudanças não alteram o post agendado).
 
 **Versões:** todo envio que muda `media`, `caption` ou `cover_url` grava uma versão (`piece_versions`: `n`, mídia, capa, legenda e o `message` do envio) e a resposta traz `"version": N`. A criação com conteúdo é a v1; uma peça de antes do histórico ganha a v1 com o que tinha no primeiro envio que mudar algo. Mesmo conteúdo, ou campo não enviado, não cria versão. Só guarda as referências (`storage://`/`https://`); nada é apagado do Storage. No painel, o card mostra `vN · corrigido: <message>` e o detalhe da peça tem o seletor `v1 · v2 · v3`, que troca o player e a legenda para comparar.
+
+### Aprovar e agendar são passos separados
+
+- Peça **com** `scheduled_at`: **Aprovar** no painel cria o post no Zernio e vai para **Agendado** (como sempre).
+- Peça **sem** `scheduled_at` (o painel mostra "Sem horário"): **Aprovar** só muda a etapa para **Aprovado** (entre Aguardando aprovação e Agendado), sem chamar o Zernio. O Erick decide o horário depois: botão **Agendar** (data/hora ou "Postar agora") no card, no detalhe e em Hoje → "Aprovadas sem horário". Só aí o post é criado.
+- O Hermes lista as aprovadas com `GET /api/hermes/pieces?stage=Aprovado` e agenda quando o Erick mandar com o endpoint abaixo. Mandar só `scheduled_at` no `POST /api/hermes/pieces` grava o horário, mas **não** cria o post: quem cria é o Agendar.
+- Migration `20261215000001_stage_aprovado.sql` (inclui "Aprovado" nas etapas dos espaços; nenhuma coluna nova).
+
+#### Agendar — `POST /api/hermes/pieces/:id/agendar`
+
+Faz o mesmo que o botão Agendar. Só vale para peça em **Aprovado**.
+
+```bash
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/agendar -d '{"scheduled_at":"2026-12-16T19:30"}'
+curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/agendar -d '{"agora":true}'   # posta já (publishNow no Zernio)
+# 200 {"piece":{..., "stage":"Agendado","scheduled_at":"…","zernio_post_ids":{…}},"message":"Agendada no Zernio (instagram + youtube)."}
+# corpo vazio = usa o scheduled_at que a peça já tem
+# 400 sem horário / horário passado / os dois juntos / payload que o Zernio não aceita (sem mídia, conta faltando…)
+# 404 peça não existe · 409 peça não está em Aprovado · 503 sem ZERNIO_API_KEY
+# 502 erro do Zernio ou do upload (vem "piece" junto: plataformas que deram certo ficam gravadas; repetir a chamada só tenta as que faltam)
+```
+
+`scheduled_at` segue o formato do `POST /api/hermes/pieces`. Com `agora`, o `scheduled_at` da peça vira o instante da chamada.
 
 ### Subir arquivo para o Storage — `POST /api/hermes/upload-url`
 
@@ -108,6 +131,7 @@ echo $R | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])'   # st
 ```bash
 curl -s -H "$H" "$B/api/hermes/pieces?space=rush&from=2026-12-14T00:00:00-03:00&to=2026-12-15T00:00:00-03:00"
 # filtros: space, from, to, stage, external_id, codigo (ex.: codigo=RE03)
+# aprovadas esperando horário: ?stage=Aprovado (as sem horário vêm por último; from/to só pegam peça com horário)
 ```
 
 ### Ajustes pendentes — `GET /api/hermes/ajustes`

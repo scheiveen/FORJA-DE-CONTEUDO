@@ -4,11 +4,13 @@ import { isAllowedMediaUrl, parseMedia, type MediaItem } from "./media";
 import { localNaiveToUtc } from "./time";
 import { FORMATS, PLATFORMS, type Format, type Platform } from "./zernio";
 
-export const DEFAULT_STAGES = ["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Agendado", "Publicado"];
+export const DEFAULT_STAGES = ["Pauta", "Roteiro", "Revisão", "Produção", "Aguardando aprovação", "Aprovado", "Agendado", "Publicado"];
 export const STAGE_ADJUST = "Produção";
 /** Filtro PostgREST: ajuste pedido pelo Erick (ou antigo, sem origem). */
 export const ERICK_ADJUST = "adjustment_source.is.null,adjustment_source.eq.erick";
 export const STAGE_WAITING = "Aguardando aprovação";
+/** Aprovada pelo Erick, ainda sem post no Zernio (falta escolher o horário e Agendar). */
+export const STAGE_APPROVED = "Aprovado";
 export const STAGE_SCHEDULED = "Agendado";
 export const STAGE_PUBLISHED = "Publicado";
 
@@ -59,6 +61,28 @@ export function parseScheduled(v: unknown, tz: string): string | null | undefine
     return d.toISOString();
   }
   return localNaiveToUtc(s, tz).toISOString();
+}
+
+export type ScheduleInput = { ok: true; when: string; agora: boolean } | { ok: false; error: string };
+
+/**
+ * Pedido de agendamento (botão Agendar e POST /api/hermes/pieces/:id/agendar): `{scheduled_at}` ou `{agora: true}`.
+ * Sem nenhum dos dois vale o horário que a peça já tem (`current`).
+ */
+export function parseScheduleInput(raw: { scheduled_at?: unknown; agora?: unknown }, tz: string, current: string | null, now = new Date()): ScheduleInput {
+  const agora = raw.agora === true;
+  if (raw.agora !== undefined && raw.agora !== null && typeof raw.agora !== "boolean") return { ok: false, error: "agora deve ser true ou false" };
+  let given: string | null | undefined;
+  try {
+    given = parseScheduled(raw.scheduled_at, tz);
+  } catch {
+    return { ok: false, error: "scheduled_at inválido (use YYYY-MM-DDTHH:mm no fuso do espaço ou ISO com fuso)" };
+  }
+  if (agora) return given ? { ok: false, error: "Mande scheduled_at ou agora: true, não os dois" } : { ok: true, when: now.toISOString(), agora: true };
+  const when = given ?? current;
+  if (!when) return { ok: false, error: "Informe scheduled_at ou agora: true" };
+  if (Date.parse(when) < now.getTime() - 60_000) return { ok: false, error: "Esse horário já passou. Escolha outro ou use Postar agora." };
+  return { ok: true, when, agora: false };
 }
 
 /**
