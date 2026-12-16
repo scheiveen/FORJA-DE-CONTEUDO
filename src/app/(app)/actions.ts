@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { approvePieceCore, schedulePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
+import { deletePiecesCore } from "@/lib/excluir";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, STAGE_SCRIPT, stagesFromText, zernioIds } from "@/lib/pieces";
 import { readPlano } from "@/lib/plano";
 import { sendBackToReview } from "@/lib/review-flow";
@@ -317,15 +318,33 @@ export async function setRequestStatus(requestId: string, form: FormData) {
   refresh();
 }
 
-/** Exclui o pedido em qualquer status (as mensagens vão junto; peças já criadas ficam). Ideia do Radar que tinha virado este pedido volta para nova. */
-export async function deleteRequest(requestId: string): Promise<ApproveResult> {
+/** Exclui a peça em qualquer etapa. Agendada e não publicada: cancela no Zernio antes (se não der, não apaga). */
+export async function deletePiece(pieceId: string): Promise<ApproveResult> {
+  if (!/^[0-9a-f-]{36}$/i.test(pieceId)) return { ok: false, message: "Peça inválida." };
+  const supabase = await db();
+  const r = await deletePiecesCore(supabase, [pieceId], process.env.ZERNIO_API_KEY?.trim() || undefined);
+  refresh();
+  if (r.errors.length) return { ok: false, message: r.errors.join(" · ") };
+  if (!r.deleted.length) return { ok: false, message: "Essa peça já tinha sido excluída." };
+  return { ok: true, message: "Peça excluída." };
+}
+
+/**
+ * Exclui o pedido em qualquer status (a conversa vai junto). comPecas: apaga também as peças dele, cancelando no Zernio o que estiver agendado.
+ * Ideia do Radar que tinha virado este pedido volta para nova.
+ */
+export async function deleteRequest(requestId: string, comPecas = false): Promise<ApproveResult> {
   if (!/^[0-9a-f-]{36}$/i.test(requestId)) return { ok: false, message: "Pedido inválido." };
   const supabase = await db();
+  const { data: req } = await supabase.from("requests").select("id, piece_ids").eq("id", requestId).maybeSingle();
+  if (!req) return { ok: false, message: "Esse pedido já tinha sido excluído." };
+  let erros: string[] = [];
+  if (comPecas && req.piece_ids.length) erros = (await deletePiecesCore(supabase, req.piece_ids, process.env.ZERNIO_API_KEY?.trim() || undefined)).errors;
   await supabase.from("radar_ideas").update({ status: "nova", request_id: null }).eq("request_id", requestId).eq("status", "virou_pedido");
-  const { data, error } = await supabase.from("requests").delete().eq("id", requestId).select("id");
-  if (error) return { ok: false, message: error.message };
-  if (!data.length) return { ok: false, message: "Esse pedido já tinha sido excluído." };
+  const { error } = await supabase.from("requests").delete().eq("id", requestId);
   refresh();
+  if (error) return { ok: false, message: error.message };
+  if (erros.length) return { ok: false, message: `Pedido excluído, mas algumas peças ficaram: ${erros.join(" · ")}` };
   return { ok: true, message: "Pedido excluído." };
 }
 

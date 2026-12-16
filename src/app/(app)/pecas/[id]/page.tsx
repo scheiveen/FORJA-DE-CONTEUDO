@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ExcluirPeca } from "@/components/excluir";
 import { PieceForm } from "@/components/piece-form";
 import { PlanoCard } from "@/components/plano-card";
 import { QueueCard } from "@/components/queue-card";
@@ -87,6 +88,7 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
               .join(" · ")}
           </p>
         )}
+        <ExcluirPeca id={piece.id} titulo={piece.title} depois="/pecas" />
       </div>
 
       <div className="min-w-0">

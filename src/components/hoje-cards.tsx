@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { replyRequest } from "@/app/(app)/actions";
 import { reviewSeal } from "@/lib/revisor";
+import { ExcluirPeca } from "./excluir";
 import { MediaPreview } from "./media-preview";
 import { appendText, MicButton } from "./mic";
 import { ApproveAdjust, CopyCaption } from "./piece-actions";
@@ -93,11 +94,16 @@ export function AprovarCard({
             >
               {item.hour}
             </span>
-            {item.urgent && (
-              <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-[#F04848]/15 px-2.5 text-xs font-bold text-[#FF9A9A]">
-                {item.urgent}
+            <span className="flex shrink-0 items-center gap-1">
+              {item.urgent && (
+                <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-[#F04848]/15 px-2.5 text-xs font-bold text-[#FF9A9A]">
+                  {item.urgent}
+                </span>
+              )}
+              <span className="-my-2 -mr-1.5">
+                <ExcluirPeca id={item.id} titulo={item.title} compact />
               </span>
-            )}
+            </span>
           </div>
           <Link
             href={`/pecas/${item.id}`}
@@ -206,6 +212,9 @@ export function AprovadaCard({ item }: { item: Aprovada }) {
         <div className="mb-1 flex flex-wrap items-center gap-1.5">
           <span className="tabular text-base font-semibold">{item.hour}</span>
           <Badge tone="sky">{item.formatLabel}</Badge>
+          <span className="-my-2 ml-auto -mr-1.5">
+            <ExcluirPeca id={item.id} titulo={item.title} compact />
+          </span>
         </div>
         <Link
           href={`/pecas/${item.id}`}
