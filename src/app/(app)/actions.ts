@@ -317,6 +317,18 @@ export async function setRequestStatus(requestId: string, form: FormData) {
   refresh();
 }
 
+/** Exclui o pedido em qualquer status (as mensagens vão junto; peças já criadas ficam). Ideia do Radar que tinha virado este pedido volta para nova. */
+export async function deleteRequest(requestId: string): Promise<ApproveResult> {
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) return { ok: false, message: "Pedido inválido." };
+  const supabase = await db();
+  await supabase.from("radar_ideas").update({ status: "nova", request_id: null }).eq("request_id", requestId).eq("status", "virou_pedido");
+  const { data, error } = await supabase.from("requests").delete().eq("id", requestId).select("id");
+  if (error) return { ok: false, message: error.message };
+  if (!data.length) return { ok: false, message: "Esse pedido já tinha sido excluído." };
+  refresh();
+  return { ok: true, message: "Pedido excluído." };
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

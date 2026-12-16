@@ -4,6 +4,7 @@ import { FORMAT_LABEL } from "@/lib/pieces";
 import { STATUSES } from "@/lib/requests";
 import { dayLabel, hourLabel } from "@/lib/time";
 import type { Format } from "@/lib/zernio";
+import { ExcluirPedido } from "./excluir-pedido";
 import { RequestReply } from "./request-reply";
 import { RequestBadges } from "./request-ui";
 import { Badge, btnGhost, Codigo, inputCls } from "./ui";
@@ -104,6 +105,8 @@ export function RequestDetail({ r, tz, anexos, pieces, messages }: RequestDetail
           </select>
           <button className={`${btnGhost} shrink-0`}>Mudar status</button>
         </form>
+
+        <ExcluirPedido id={r.id} titulo={r.titulo} />
       </div>
 
       <section className="min-w-0 md:sticky md:top-16">

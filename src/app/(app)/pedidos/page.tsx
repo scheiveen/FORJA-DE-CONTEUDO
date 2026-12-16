@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { ExcluirPedido } from "@/components/excluir-pedido";
 import { RequestCard, type RequestRow } from "@/components/request-ui";
 import { Badge, Chip, Empty, ListSkeleton, PageHeader, btnHeader, tableCls, tdCls, thCls } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
@@ -83,7 +84,7 @@ async function Pedidos({ searchParams }: { searchParams: SP }) {
       {/* celular e tablet: cards */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
         {list.map((r) => (
-          <RequestCard key={r.id} r={r} />
+          <RequestCard key={r.id} r={r} action={<ExcluirPedido id={r.id} titulo={r.titulo} compact />} />
         ))}
       </div>
 
@@ -104,6 +105,9 @@ async function Pedidos({ searchParams }: { searchParams: SP }) {
                 </th>
                 <th scope="col" className={`${thCls} w-20 text-right`}>
                   Peças
+                </th>
+                <th scope="col" className={`${thCls} w-14`}>
+                  <span className="sr-only">Excluir</span>
                 </th>
               </tr>
             </thead>
@@ -147,6 +151,11 @@ async function Pedidos({ searchParams }: { searchParams: SP }) {
                       )}
                     </td>
                     <td className={`${tdCls} tabular text-right text-stone-300`}>{r.piece_ids.length}</td>
+                    <td className={`${tdCls} relative px-1 text-right`}>
+                      <span className="absolute right-1 top-1/2 -translate-y-1/2">
+                        <ExcluirPedido id={r.id} titulo={r.titulo} compact />
+                      </span>
+                    </td>
                   </tr>
                 );
               })}

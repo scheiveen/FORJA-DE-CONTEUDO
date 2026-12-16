@@ -35,9 +35,9 @@ export function RequestBadges({ r }: { r: Pick<RequestRow, "tipo" | "status" | "
   );
 }
 
-export function RequestCard({ r }: { r: RequestRow }) {
-  return (
-    <Link href={`/pedidos/${r.id}`} className="block min-w-0 glass p-3 hover:border-stone-700">
+export function RequestCard({ r, action }: { r: RequestRow; action?: React.ReactNode }) {
+  const card = (
+    <Link href={`/pedidos/${r.id}`} className={`block min-w-0 glass p-3 hover:border-stone-700 ${action ? "pr-12" : ""}`}>
       <RequestBadges r={r} />
       <p className="mt-1.5 line-clamp-2 break-words font-semibold" title={r.titulo}>
         {r.titulo}
@@ -48,5 +48,12 @@ export function RequestCard({ r }: { r: RequestRow }) {
         {r.piece_ids.length > 0 && ` · ${r.piece_ids.length} peça${r.piece_ids.length > 1 ? "s" : ""}`}
       </p>
     </Link>
+  );
+  if (!action) return card;
+  return (
+    <div className="relative min-w-0">
+      {card}
+      <div className="absolute right-1.5 top-1.5">{action}</div>
+    </div>
   );
 }
