@@ -9,7 +9,7 @@ import { dayLabel } from "@/lib/time";
 export default function RadarPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   return (
     <main>
-      <PageHeader title="Radar" subtitle="Relatórios do Hermes com ideias de pauta. Cada ideia vira pedido ou é descartada com um motivo." />
+      <PageHeader title="Radar" subtitle="Relatórios do Hermes com ideias de pauta. Qualquer ideia, destaque ou o relatório inteiro vira pedido." />
       <Suspense fallback={<ListSkeleton grid />}>
         <Relatorios searchParams={searchParams} />
       </Suspense>
@@ -31,7 +31,7 @@ async function Relatorios({ searchParams }: { searchParams: Promise<{ tipo?: str
 
   return (
     <div className="space-y-4 px-4 py-3">
-      <p className="text-sm text-stone-400">O Hermes manda os relatórios em POST /api/hermes/radar. Cada ideia vira pedido ou é descartada com um motivo.</p>
+      <p className="text-sm text-stone-400">O Hermes manda os relatórios em POST /api/hermes/radar. Qualquer ideia (mesmo descartada), destaque ou o relatório inteiro vira pedido.</p>
       <div className="flex gap-2 overflow-x-auto pb-1">
         <Chip href="/radar" on={!tipo}>
           Todos

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMarkdown } from "./markdown";
-import { briefingFromIdeia, parseIdeiasQuery, parseRadarInput, tipoFromFormato } from "./radar";
+import { briefingFromIdeia, parseIdeiasQuery, parseRadarInput, pedidoFromDestaque, pedidoFromRelatorio, tipoFromFormato } from "./radar";
 
 const base = { tipo: "concorrentes", periodo_inicio: "2026-12-07", periodo_fim: "2026-12-13", titulo: "Semana 50" };
 
@@ -57,6 +57,27 @@ describe("ideia → pedido", () => {
   it("monta o briefing com título, cena, o que falta definir e a origem", () => {
     expect(briefingFromIdeia({ titulo: "T", cena: "C", falta_definir: "F", origem_url: "https://a.b" })).toBe("T\n\nCena:\nC\n\nFalta definir:\nF\n\nOrigem: https://a.b");
     expect(briefingFromIdeia({ titulo: "T", cena: "", falta_definir: "", origem_url: null })).toBe("T");
+  });
+});
+
+describe("qualquer coisa do Radar vira pedido", () => {
+  const d = { perfil: "@rival", formato: "Carrossel", tema: "5 erros de IA", curtidas: 1200, comentarios: 40, views: null, url: "https://instagram.com/p/x" };
+  it("destaque → pedido com o post de referência", () => {
+    expect(pedidoFromDestaque(d, "Semana 50")).toEqual({
+      tipo: "carrossel",
+      titulo: "5 erros de IA",
+      briefing: "Fazer a nossa versão deste post que se destacou no Radar (“Semana 50”):\n\n@rival · Carrossel · 5 erros de IA (1.200 curtidas, 40 comentários)\n\nPost: https://instagram.com/p/x",
+      links: "https://instagram.com/p/x",
+    });
+    expect(pedidoFromDestaque({ ...d, tema: "", url: null }, "S").titulo).toBe("Post de @rival");
+  });
+  it("relatório inteiro → pedido com resumo e destaques", () => {
+    const p = pedidoFromRelatorio({ titulo: "Semana 50", resumo_md: "## Resumo\nCarrossel em alta", destaques: [d, { ...d, url: null }] });
+    expect(p.titulo).toBe("Semana 50");
+    expect(p.tipo).toBe("outro");
+    expect(p.briefing).toContain("## Resumo\nCarrossel em alta");
+    expect(p.briefing).toContain("- @rival · Carrossel · 5 erros de IA (1.200 curtidas, 40 comentários) https://instagram.com/p/x");
+    expect(p.links).toBe("https://instagram.com/p/x");
   });
 });
 

@@ -31,7 +31,7 @@ export function RequestForm({ spaces, initial }: { spaces: SpaceLite[]; initial?
   return (
     <form action={action} className="@container space-y-4">
       <input type="hidden" name="anexos" value={anexos.join("\n")} />
-      {initial && <input type="hidden" name="ideia_id" value={initial.ideia_id} />}
+      {initial?.ideia_id && <input type="hidden" name="ideia_id" value={initial.ideia_id} />}
       <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
         <div className="min-w-0">
           <label className={labelCls} htmlFor="tipo">

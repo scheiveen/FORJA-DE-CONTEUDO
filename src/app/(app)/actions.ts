@@ -277,9 +277,10 @@ export async function createRequest(_prev: FormState, form: FormData): Promise<F
     .select("id")
     .single();
   if (error) return { error: error.message };
-  // pedido vindo do Radar: a ideia passa a apontar para ele (só se ainda estava nova)
+  // pedido vindo de uma ideia do Radar: nova ou descartada passa a apontar para ele; a que já virou pedido mantém o primeiro
   const ideia = String(form.get("ideia_id") ?? "");
-  if (/^[0-9a-f-]{36}$/i.test(ideia)) await supabase.from("radar_ideas").update({ status: "virou_pedido", request_id: data.id }).eq("id", ideia).eq("status", "nova");
+  if (/^[0-9a-f-]{36}$/i.test(ideia))
+    await supabase.from("radar_ideas").update({ status: "virou_pedido", request_id: data.id, motivo_descarte: null }).eq("id", ideia).in("status", ["nova", "descartada"]);
   redirect(`/pedidos/${data.id}`);
 }
 

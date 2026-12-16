@@ -98,3 +98,27 @@ export function tipoFromFormato(formato: string): Tipo {
 export function briefingFromIdeia(i: Pick<IdeiaInput, "titulo" | "cena" | "falta_definir" | "origem_url">): string {
   return [i.titulo, i.cena && `Cena:\n${i.cena}`, i.falta_definir && `Falta definir:\n${i.falta_definir}`, i.origem_url && `Origem: ${i.origem_url}`].filter(Boolean).join("\n\n");
 }
+
+const fmt = (n: number | null) => (n == null ? null : n.toLocaleString("pt-BR"));
+
+/** Linha de um destaque: "@perfil · Reel · tema (1.234 views, 56 curtidas, 7 comentários)". */
+export function destaqueLinha(d: Destaque): string {
+  const nums = [fmt(d.views) && `${fmt(d.views)} views`, fmt(d.curtidas) && `${fmt(d.curtidas)} curtidas`, fmt(d.comentarios) && `${fmt(d.comentarios)} comentários`].filter(Boolean);
+  const head = [d.perfil, d.formato, d.tema].filter(Boolean).join(" · ") || "Post";
+  return nums.length ? `${head} (${nums.join(", ")})` : head;
+}
+
+/** Pedido a partir de um destaque do Radar: refazer/adaptar o post que se destacou. */
+export function pedidoFromDestaque(d: Destaque, relatorio: string) {
+  const titulo = (d.tema || `Post de ${d.perfil || "referência"}`).slice(0, 120);
+  const briefing = [`Fazer a nossa versão deste post que se destacou no Radar (“${relatorio}”):`, destaqueLinha(d), d.url && `Post: ${d.url}`].filter(Boolean).join("\n\n");
+  return { tipo: tipoFromFormato(d.formato), titulo, briefing, links: d.url ?? "" };
+}
+
+/** Pedido a partir do relatório inteiro: o resumo e os destaques viram o briefing. */
+export function pedidoFromRelatorio(r: { titulo: string; resumo_md: string; destaques: Destaque[] }) {
+  const destaques = r.destaques.length ? `Destaques:\n${r.destaques.map((d) => `- ${destaqueLinha(d)}${d.url ? ` ${d.url}` : ""}`).join("\n")}` : "";
+  const briefing = [`A partir do Radar “${r.titulo}”.`, r.resumo_md.trim(), destaques].filter(Boolean).join("\n\n").slice(0, 20000);
+  const links = [...new Set(r.destaques.map((d) => d.url).filter((u): u is string => !!u))].slice(0, 50).join("\n");
+  return { tipo: "outro" as Tipo, titulo: r.titulo.slice(0, 120), briefing, links };
+}

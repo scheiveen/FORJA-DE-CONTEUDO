@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Markdown } from "@/components/markdown";
 import { IdeiaCard } from "@/components/radar-ideia";
-import { Badge, ListSkeleton, PageHeader } from "@/components/ui";
+import { Badge, btnGhost, btnPrimary, ListSkeleton, PageHeader } from "@/components/ui";
 import { RADAR_TIPO_LABEL, type Destaque, type RadarTipo } from "@/lib/radar";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,6 +45,9 @@ async function Relatorio({ params }: { params: Promise<{ id: string }> }) {
         <p className="mt-1 text-sm text-stone-400">
           {ymd(r.periodo_inicio)} a {ymd(r.periodo_fim)}
         </p>
+        <Link href={`/pedidos/novo?radar=${r.id}`} className={`${btnPrimary} mt-3 w-full sm:w-auto`}>
+          Virar pedido o relatório inteiro
+        </Link>
       </section>
 
       {r.resumo_md && (
@@ -67,11 +71,18 @@ async function Relatorio({ params }: { params: Promise<{ id: string }> }) {
                 <p className="mt-1 text-xs text-stone-400">
                   {n(d.curtidas)} curtidas · {n(d.comentarios)} comentários · {n(d.views)} views
                 </p>
-                {d.url && (
-                  <a href={d.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-xs text-accent-300 underline">
-                    Abrir post
-                  </a>
-                )}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {d.url ? (
+                    <a href={d.url} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+                      Abrir post
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+                  <Link href={`/pedidos/novo?radar=${r.id}&destaque=${i}`} className={btnPrimary}>
+                    Virar pedido
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>
@@ -86,7 +97,7 @@ async function Relatorio({ params }: { params: Promise<{ id: string }> }) {
                   <th className="px-3 py-2 text-right font-semibold">Coment.</th>
                   <th className="px-3 py-2 text-right font-semibold">Views</th>
                   <th className="px-3 py-2 font-semibold">
-                    <span className="sr-only">Link</span>
+                    <span className="sr-only">Ações</span>
                   </th>
                 </tr>
               </thead>
@@ -99,12 +110,15 @@ async function Relatorio({ params }: { params: Promise<{ id: string }> }) {
                     <td className="px-3 py-2 text-right font-mono">{n(d.curtidas)}</td>
                     <td className="px-3 py-2 text-right font-mono">{n(d.comentarios)}</td>
                     <td className="px-3 py-2 text-right font-mono">{n(d.views)}</td>
-                    <td className="px-3 py-2">
+                    <td className="whitespace-nowrap px-3 py-2 text-right">
                       {d.url && (
-                        <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-accent-300 underline">
+                        <a href={d.url} target="_blank" rel="noopener noreferrer" className="mr-3 text-accent-300 underline">
                           Abrir
                         </a>
                       )}
+                      <Link href={`/pedidos/novo?radar=${r.id}&destaque=${i}`} className="font-semibold text-accent-300 underline">
+                        Virar pedido
+                      </Link>
                     </td>
                   </tr>
                 ))}

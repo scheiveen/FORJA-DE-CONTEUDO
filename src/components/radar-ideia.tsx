@@ -59,10 +59,19 @@ export function IdeiaCard({ i }: { i: IdeiaRow }) {
         </a>
       )}
       {i.status === "descartada" && i.motivo_descarte && <p className="text-sm text-stone-300">Motivo: {i.motivo_descarte}</p>}
-      {i.status === "virou_pedido" && i.request_id && (
-        <Link href={`/pedidos/${i.request_id}`} className="text-sm text-accent-300 underline">
-          Abrir pedido
-        </Link>
+      {i.status !== "nova" && (
+        <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
+          {i.status === "virou_pedido" && i.request_id ? (
+            <Link href={`/pedidos/${i.request_id}`} className={btnGhost}>
+              Abrir pedido
+            </Link>
+          ) : (
+            <span />
+          )}
+          <Link href={`/pedidos/novo?ideia=${i.id}`} className={btnPrimary}>
+            {i.status === "virou_pedido" ? "Outro pedido" : "Virar pedido"}
+          </Link>
+        </div>
       )}
       {i.status === "nova" && (
         <div className="mt-auto space-y-2 pt-1">
