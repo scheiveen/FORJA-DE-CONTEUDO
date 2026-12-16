@@ -66,7 +66,7 @@ export function TempoReal() {
 }
 
 /** Botão para o navegador liberar notificações (precisa de um toque do usuário). */
-export function NotificacoesBotao({ className = "" }: { className?: string }) {
+export function NotificacoesBotao({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const atual = useSyncExternalStore(
     () => () => {},
     () => (supported() ? Notification.permission : "sem"),
@@ -75,6 +75,32 @@ export function NotificacoesBotao({ className = "" }: { className?: string }) {
   const [pedida, setPerm] = useState<NotificationPermission | null>(null);
   const perm = pedida ?? atual;
   if (perm === null) return null;
+  if (compact) {
+    const on = perm === "granted";
+    const dica = perm === "sem" ? "No iPhone, adicione a FORJA à Tela de Início" : perm === "denied" ? "Bloqueado no navegador: libere nas configurações do site" : on ? "Ativos" : "Toque para ativar";
+    return (
+      <div className={`flex items-center gap-2.5 text-[13px] text-stone-400 ${className}`} title={dica}>
+        <span id="avisos-nav" className="flex-1">
+          Avisos no navegador
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby="avisos-nav"
+          aria-describedby="avisos-dica"
+          disabled={perm !== "default"}
+          onClick={() => Notification.requestPermission().then(setPerm)}
+          className={`flex h-6 w-10 rounded-full p-[3px] ${on ? "justify-end bg-gradient-to-b from-accent-500 to-accent-600" : "justify-start bg-white/[0.18]"} disabled:cursor-default`}
+        >
+          <span className="size-[18px] rounded-full bg-white" />
+        </button>
+        <span id="avisos-dica" className="sr-only">
+          {dica}
+        </span>
+      </div>
+    );
+  }
   if (perm === "sem") return <p className={`text-xs text-stone-500 ${className}`}>Notificações: no iPhone, adicione a FORJA à Tela de Início (Compartilhar → Adicionar à Tela de Início).</p>;
   if (perm === "granted") return <p className={`text-xs text-stone-400 ${className}`}>🔔 Notificações ativas</p>;
   if (perm === "denied") return <p className={`text-xs text-stone-500 ${className}`}>Notificações bloqueadas no navegador (libere nas configurações do site).</p>;

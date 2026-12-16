@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function NovoPedidoPage({ searchParams }: { searchParams: Promise<{ ideia?: string }> }) {
   return (
     <main>
-      <PageHeader title="Novo pedido" />
+      <PageHeader title="Novo pedido" subtitle="O Hermes lê o pedido, responde por aqui se tiver dúvida e só então produz." />
       <Suspense fallback={<ListSkeleton rows={6} />}>
         <Novo searchParams={searchParams} />
       </Suspense>

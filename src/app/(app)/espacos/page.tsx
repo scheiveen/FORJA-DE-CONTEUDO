@@ -10,7 +10,7 @@ import { signOut } from "../actions";
 export default function EspacosPage() {
   return (
     <main>
-      <PageHeader title="Espaços">
+      <PageHeader title="Espaços" subtitle="Cada espaço tem suas contas, suas etapas e suas regras.">
         <form action={signOut}>
           <button className="text-sm text-stone-400 underline underline-offset-4">Sair</button>
         </form>

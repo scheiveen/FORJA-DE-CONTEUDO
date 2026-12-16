@@ -9,6 +9,14 @@ export const STAGE_ADJUST = "Produção";
 /** Filtro PostgREST: ajuste pedido pelo Erick, na peça pronta ou no roteiro (ou antigo, sem origem). */
 export const ERICK_ADJUST = "adjustment_source.is.null,adjustment_source.in.(erick,roteiro)";
 /** Etapa em que o Erick aprova o plano antes do render. */
+/** Formatos para filtros da interface. */
+export const FORMATS_UI = [
+  { value: "reel", label: "Reel" },
+  { value: "carrossel", label: "Carrossel" },
+  { value: "post", label: "Post" },
+  { value: "short", label: "Short" },
+  { value: "story", label: "Story" },
+];
 export const STAGE_SCRIPT = "Roteiro";
 export const STAGE_WAITING = "Aguardando aprovação";
 /** Aprovada pelo Erick, ainda sem post no Zernio (falta escolher o horário e Agendar). */

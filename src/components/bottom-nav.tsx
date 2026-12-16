@@ -90,19 +90,36 @@ export const NAV_ITEMS = [
   { href: "/alertas", label: "Alertas", icon: "alertas" },
   { href: "/espacos", label: "Espaços", icon: "espacos" },
 ];
+/** Barra lateral: grupos na ordem do design (sem título = início). */
+export const NAV_GROUPS = [
+  { label: "", items: ["/", "/fila", "/semana"] },
+  { label: "PRODUÇÃO", items: ["/pedidos", "/ajustes", "/pecas"] },
+  { label: "INTELIGÊNCIA", items: ["/radar", "/hermes", "/resultados"] },
+  { label: "CONTA", items: ["/alertas", "/espacos"] },
+];
+
 /** No celular: 4 itens + "Mais" com o resto. */
 const MOBILE = ["/", "/pedidos", "/radar", "/hermes"];
 export const MORE_ITEMS = NAV_ITEMS.filter((it) => !MOBILE.includes(it.href));
 
 export type NavBadges = Record<string, number>;
 
-/** Contagem no menu: azul para trabalho, vermelho para alertas. */
-export function NavBadge({ n, href }: { n: number | undefined; href?: string }) {
+/** Contagem no menu: amarelo para aprovar, azul para respostas do Hermes, vermelho para alertas, neutro para o resto. */
+export function NavBadge({ n, href, side = false }: { n: number | undefined; href?: string; side?: boolean }) {
   if (!n) return null;
+  const tone =
+    href === "/alertas"
+      ? "bg-[#B42318] text-white"
+      : href === "/"
+        ? "bg-[#FFD33F] text-[#0B0B0C]"
+        : href === "/hermes" || !side
+          ? "bg-gradient-to-b from-accent-500 to-accent-600 text-white"
+          : "bg-white/[0.14] text-stone-100";
+  const size = side ? "h-5 min-w-[22px] px-1.5 text-xs" : "h-[18px] min-w-[18px] px-1.5 text-[11px]";
   return (
     <span
-      className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white ${href === "/alertas" ? "bg-[#B42318]" : "bg-gradient-to-b from-accent-500 to-accent-600"}`}
-      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : href === "/hermes" ? `${n} resposta(s) nova(s) do Hermes` : href === "/radar" ? `${n} ideia(s) nova(s) no Radar` : `${n} aguardando você`}
+      className={`flex items-center justify-center rounded-full font-bold ${size} ${tone}`}
+      aria-label={href === "/alertas" ? `${n} alerta(s) aberto(s)` : href === "/hermes" ? `${n} resposta(s) nova(s) do Hermes` : href === "/radar" ? `${n} ideia(s) nova(s) no Radar` : href === "/" ? `${n} para aprovar` : `${n} aguardando você`}
     >
       {n > 99 ? "99+" : n}
     </span>

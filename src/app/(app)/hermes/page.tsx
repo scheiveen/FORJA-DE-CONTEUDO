@@ -12,7 +12,7 @@ const isId = (v: string | undefined): v is string => !!v && /^[0-9a-f-]{36}$/i.t
 export default function HermesPage({ searchParams }: { searchParams: SP }) {
   return (
     <main className="flex min-h-[calc(100dvh-7rem)] flex-col lg:min-h-dvh">
-      <PageHeader title="Hermes" />
+      <PageHeader title="Hermes" subtitle="Conversa com o Hermes sobre peças e pedidos." />
       <Suspense fallback={<p className="px-4 py-6 text-sm text-stone-500">Carregando conversa…</p>}>
         <Chat searchParams={searchParams} />
       </Suspense>

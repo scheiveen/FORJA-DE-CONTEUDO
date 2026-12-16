@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 
-/** Faixas do topo que a tela Hoje já mostra no corpo. */
-export function HideOnHome({ children }: { children: React.ReactNode }) {
-  return usePathname() === "/" ? null : children;
+/** Some na tela Hoje, que já mostra isso no corpo. keepDesktop: no desktop fica (barra superior com busca e Novo pedido). */
+export function HideOnHome({ children, keepDesktop = false }: { children: React.ReactNode; keepDesktop?: boolean }) {
+  if (usePathname() !== "/") return children;
+  return keepDesktop ? <div className="hidden lg:block">{children}</div> : null;
 }

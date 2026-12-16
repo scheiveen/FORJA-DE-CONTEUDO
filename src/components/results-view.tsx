@@ -3,7 +3,7 @@ import { FORMAT_LABEL, PLATFORM_LABEL } from "@/lib/pieces";
 import { CATEGORIES, type Leitura, type summarize } from "@/lib/resultados";
 import { dayLabel } from "@/lib/time";
 import type { Format, Platform } from "@/lib/zernio";
-import { Badge, Codigo, Empty } from "./ui";
+import { Badge, Codigo, Empty, SectionTitle, tableCls, tdCls, thCls } from "./ui";
 
 export type ResultMetric = {
   platform: string;
@@ -49,9 +49,9 @@ const watch = (list: ResultMetric[]) => {
   return list.find((m) => m.platform === "instagram" && m.avg_watch_seconds !== null)?.avg_watch_seconds ?? (v.length ? Math.max(...v) : null);
 };
 
-function Thumb({ thumb }: { thumb: ResultRow["thumb"] }) {
+function Thumb({ thumb, small = false }: { thumb: ResultRow["thumb"]; small?: boolean }) {
   return (
-    <span className="block aspect-[9/16] w-12 shrink-0 overflow-hidden rounded-lg bg-black ring-1 ring-white/10">
+    <span className={`block aspect-[9/16] shrink-0 overflow-hidden bg-black ring-1 ring-white/10 ${small ? "w-7 rounded-md" : "w-12 rounded-lg"}`}>
       {thumb?.type === "image" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumb.url} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -61,16 +61,54 @@ function Thumb({ thumb }: { thumb: ResultRow["thumb"] }) {
   );
 }
 
-const h2 = "mb-2 text-sm font-semibold uppercase tracking-wide text-stone-400";
+const h2 = "mb-3";
 
 export function ResultsView({ summary, days }: { summary: ReturnType<typeof summarize<ResultRow>>; days: number }) {
   const { ranking, medians, semMetricas, pares } = summary;
   const catLabel = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]));
 
+  const total = ranking.reduce((a, r) => a + (r.views ?? 0), 0);
+  const top = ranking[0];
+  const semConversa = ranking.length > 0 && ranking.every((r) => !sum(r.piece.metrics, (m) => m.comments) && !sum(r.piece.metrics, (m) => m.saves));
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
+      {ranking.length > 0 && (
+        <section className="glass flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:gap-8 lg:p-5" aria-label="Resumo do período">
+          <div className="shrink-0">
+            <span className="tabular block text-[32px] font-semibold leading-tight">{fmtNum(total)}</span>
+            <span className="text-sm text-stone-400">
+              views em {ranking.length} post{ranking.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <ul className="min-w-0 space-y-1.5 text-[15px] leading-normal lg:border-l lg:border-white/[0.08] lg:pl-8">
+            {top && total > 0 && (
+              <li>
+                <strong className="font-semibold">
+                  {top.piece.codigo} fez {fmtRatio(((top.views ?? 0) / total) * 100)}% das views do período
+                </strong>{" "}
+                <span className="text-stone-400">
+                  ({fmtNum(top.views)}
+                  {top.ratio ? `, ${fmtRatio(top.ratio)}× a mediana do ${catLabel[top.category!] ?? "formato"}` : ""}).
+                </span>
+              </li>
+            )}
+            {semConversa && (
+              <li>
+                <strong className="font-semibold">Nenhum post teve comentário nem salvamento.</strong>
+              </li>
+            )}
+            {semMetricas.length > 0 && (
+              <li className="text-stone-400">
+                {semMetricas.length} publicado{semMetricas.length === 1 ? "" : "s"} ainda sem métrica.
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+
       <section>
-        <h2 className={h2}>Mediana de views por formato · {days} dias</h2>
+        <SectionTitle className={h2}>Mediana de views por formato · {days} dias</SectionTitle>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map(({ value, label }) => (
             <div key={value} className="glass min-w-0 rounded-[18px] px-3 py-2">
@@ -84,10 +122,12 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
         </dl>
       </section>
 
+      {(pares.length > 0 || semMetricas.length > 0) && (
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-4">
       {pares.length > 0 && (
         <section>
-          <h2 className={h2}>Teste × Feed · mesmo vídeo</h2>
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          <SectionTitle className={h2}>Teste × Feed · mesmo vídeo</SectionTitle>
+          <ul className="grid grid-cols-1 gap-2">
             {pares.map(({ teste, feed }) => {
               const max = Math.max(teste.views, feed.views, 1);
               return (
@@ -117,12 +157,35 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
         </section>
       )}
 
+      {semMetricas.length > 0 && (
+        <section>
+          <SectionTitle className={h2}>Sem métricas ainda · {semMetricas.length}</SectionTitle>
+          <ul className="glass divide-y divide-white/5">
+            {semMetricas.map((p) => (
+              <li key={p.id}>
+                <Link href={`/pecas/${p.id}`} className="flex min-h-11 items-center gap-3 px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">
+                    <Codigo c={p.codigo} />
+                    {p.title}
+                  </span>
+                  <span className="shrink-0 text-xs text-stone-500">{p.when ? dayLabel(p.when, p.tz) : ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-stone-500">A primeira leitura chega 48h depois de publicar.</p>
+        </section>
+      )}
+        </div>
+      )}
+
       <section>
-        <h2 className={h2}>Ranking por views · {days} dias</h2>
+        <SectionTitle className={h2}>Ranking por views · {days} dias</SectionTitle>
         {ranking.length === 0 ? (
           <Empty>Nenhum post com views neste período.</Empty>
         ) : (
-          <ol className="space-y-2">
+          <>
+          <ol className="space-y-2 lg:hidden">
             {ranking.map((r, i) => {
               const p = r.piece;
               const stats: [string, string][] = [
@@ -180,31 +243,86 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
               );
             })}
           </ol>
+          <div className="glass hidden overflow-x-auto lg:block">
+            <table className={`${tableCls} tabular`}>
+              <thead>
+                <tr>
+                  {(
+                    [
+                      ["#", "w-8"],
+                      ["Peça", ""],
+                      ["Formato", "w-24"],
+                      ["Publicado", "w-24 hidden 2xl:table-cell"],
+                      ["Views", "w-20"],
+                      ["Alcance", "w-20"],
+                      ["Coment.", "w-20"],
+                      ["Salv.", "w-16"],
+                      ["Compart.", "w-24 hidden 2xl:table-cell"],
+                      ["Tempo", "w-16"],
+                      ["× med.", "w-20"],
+                    ] as const
+                  ).map(([h, w], i) => (
+                    <th key={h} scope="col" className={`${thCls} !px-3 ${w} ${i >= 4 ? "text-right" : ""}`}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ranking.map((r, i) => {
+                  const p = r.piece;
+                  const url = Object.values(p.urls)[0];
+                  const cell = `${tdCls} !px-3`;
+                  return (
+                    <tr key={p.id} className="hover:bg-white/[0.03]">
+                      <td className={`${cell} text-stone-500`}>{i + 1}</td>
+                      <th scope="row" className={`${cell} font-normal`}>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Thumb thumb={p.thumb} small />
+                          <span className="min-w-0">
+                            {url ? (
+                              <a href={url} target="_blank" rel="noreferrer" className="block truncate text-stone-100 hover:underline">
+                                <Codigo c={p.codigo} />
+                                {p.title}
+                              </a>
+                            ) : (
+                              <Link href={`/pecas/${p.id}`} className="block truncate text-stone-100 hover:underline">
+                                <Codigo c={p.codigo} />
+                                {p.title}
+                              </Link>
+                            )}
+                            <span className="mt-0.5 block truncate text-[11px] text-stone-500">{[p.leitura, p.origem === "zernio" ? "Zernio" : null, p.spaceName, p.when ? dayLabel(p.when, p.tz) : null].filter(Boolean).join(" · ")}</span>
+                          </span>
+                        </span>
+                      </th>
+                      <td className={`${cell} whitespace-nowrap text-stone-300`}>{r.category ? catLabel[r.category] : (FORMAT_LABEL[p.format as Format] ?? p.format)}</td>
+                      <td className={`${cell} hidden whitespace-nowrap text-stone-400 2xl:table-cell`}>{p.when ? dayLabel(p.when, p.tz) : "—"}</td>
+                      <td className={`${cell} text-right font-semibold`}>{fmtNum(r.views)}</td>
+                      <td className={`${cell} text-right text-stone-300`}>{fmtNum(sum(p.metrics, (m) => m.reach))}</td>
+                      <td className={`${cell} text-right text-stone-300`}>{fmtNum(sum(p.metrics, (m) => m.comments))}</td>
+                      <td className={`${cell} text-right text-stone-300`}>{fmtNum(sum(p.metrics, (m) => m.saves))}</td>
+                      <td className={`${cell} hidden text-right text-stone-300 2xl:table-cell`}>{fmtNum(sum(p.metrics, (m) => m.shares))}</td>
+                      <td className={`${cell} text-right text-stone-300`}>{seconds(watch(p.metrics))}</td>
+                      <td className={`${cell} text-right`}>
+                        {r.ratio === null || r.ratio === undefined ? (
+                          <span className="text-stone-500">—</span>
+                        ) : (
+                          <span className={`inline-flex h-6 items-center rounded-full px-2 text-xs font-bold ${r.highlight ? "bg-[#22C55E]/15 text-[#4ADE80]" : r.low ? "bg-[#F04848]/15 text-[#FF8A8A]" : "text-stone-300"}`}>{fmtRatio(r.ratio)}×</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          </>
         )}
         <p className="mt-2 text-xs text-stone-500">
-          Views somam Instagram e YouTube, na leitura mais recente (48h ou 7d depois de publicar). Os selos comparam com a mediana do mesmo formato, quando ele tem 2 posts ou mais no período.
+          Views somam Instagram e YouTube, na leitura mais recente (48h ou 7d depois de publicar). Os selos e a coluna “× med.” comparam com a mediana do mesmo formato, quando ele tem 2 posts ou mais no período.
         </p>
       </section>
 
-      {semMetricas.length > 0 && (
-        <section>
-          <h2 className={h2}>Sem métricas ainda · {semMetricas.length}</h2>
-          <ul className="glass divide-y divide-white/5">
-            {semMetricas.map((p) => (
-              <li key={p.id}>
-                <Link href={`/pecas/${p.id}`} className="flex min-h-11 items-center gap-3 px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">
-                    <Codigo c={p.codigo} />
-                    {p.title}
-                  </span>
-                  <span className="shrink-0 text-xs text-stone-500">{p.when ? dayLabel(p.when, p.tz) : ""}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-stone-500">A primeira leitura chega 48h depois de publicar.</p>
-        </section>
-      )}
     </div>
   );
 }

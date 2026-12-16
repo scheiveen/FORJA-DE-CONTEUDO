@@ -15,7 +15,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default function FilaPage({ searchParams }: { searchParams: SP }) {
   return (
     <main>
-      <PageHeader title="Fila do dia" />
+      <PageHeader title="Fila" subtitle="Tudo que tem horário, na ordem em que vai ao ar." />
       <Suspense fallback={<CardSkeleton />}>
         <Fila searchParams={searchParams} />
       </Suspense>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { FiltroSelect } from "@/components/filtro-select";
 import { ResultsView, type ResultRow } from "@/components/results-view";
 import { ListSkeleton, Chip, PageHeader } from "@/components/ui";
 import { getSpaces, makeSigner } from "@/lib/data";
@@ -11,7 +12,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default function ResultadosPage({ searchParams }: { searchParams: SP }) {
   return (
     <main>
-      <PageHeader title="Resultados" />
+      <PageHeader title="Resultados" subtitle="Instagram e YouTube, na leitura mais recente de cada post." />
       <Suspense fallback={<ListSkeleton rows={5} />}>
         <Resultados searchParams={searchParams} />
       </Suspense>
@@ -87,33 +88,28 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
 
   return (
     <div className="space-y-4 px-4 py-3">
-      <div className="snap-row -mx-4 flex gap-2 overflow-x-auto px-4">
-        {PERIODS.map((d) => (
-          <Chip key={d} href={href({ dias: d })} on={days === d}>
-            {d} dias
-          </Chip>
-        ))}
-        <span className="mx-1 w-px shrink-0 bg-stone-800" />
-        <Chip href={href({ espaco: null })} on={!selected}>
-          Todos
-        </Chip>
-        {spaces.map((s) => (
-          <Chip key={s.id} href={href({ espaco: s.slug })} on={selected?.id === s.id}>
-            {s.name}
-          </Chip>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Período" className="flex gap-2">
+          {PERIODS.map((d) => (
+            <Chip key={d} href={href({ dias: d })} on={days === d}>
+              {d} dias
+            </Chip>
+          ))}
+        </nav>
+        <FiltroSelect name="origem" label="Origem" value={origem ?? ""} options={[{ value: "", label: "Todas" }, { value: "forja", label: "FORJA" }, { value: "zernio", label: "Zernio" }]} />
       </div>
-      <div className="snap-row -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Origem">
-        <Chip href={href({ origem: null })} on={!origem}>
-          Todas as origens
-        </Chip>
-        <Chip href={href({ origem: "forja" })} on={origem === "forja"}>
-          FORJA
-        </Chip>
-        <Chip href={href({ origem: "zernio" })} on={origem === "zernio"}>
-          Zernio
-        </Chip>
-      </div>
+      {spaces.length > 1 && (
+        <div className="snap-row -mx-4 flex gap-2 overflow-x-auto px-4">
+          <Chip href={href({ espaco: null })} on={!selected}>
+            Todos os espaços
+          </Chip>
+          {spaces.map((s) => (
+            <Chip key={s.id} href={href({ espaco: s.slug })} on={selected?.id === s.id}>
+              {s.name}
+            </Chip>
+          ))}
+        </div>
+      )}
       <ResultsView summary={summarize(rows, days, now)} days={days} />
     </div>
   );

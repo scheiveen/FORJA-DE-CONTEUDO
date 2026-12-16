@@ -44,7 +44,7 @@ function Fab({ spaces }: { spaces: SpaceLite[] }) {
       <button
         type="button"
         onClick={() => dlg.current?.showModal()}
-        className="fixed bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-14 items-center gap-1.5 rounded-full bg-gradient-to-b from-accent-500 to-accent-600 pl-4 pr-5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_rgba(46,107,255,0.45)] lg:bottom-6 lg:right-6"
+        className="fixed bottom-[calc(92px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-14 items-center gap-1.5 rounded-full bg-gradient-to-b from-accent-500 to-accent-600 pl-4 pr-5 text-[15px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_rgba(46,107,255,0.45)] lg:hidden"
       >
         <span aria-hidden className="text-2xl leading-none">
           +

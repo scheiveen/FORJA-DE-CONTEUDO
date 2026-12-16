@@ -13,7 +13,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default function SemanaPage({ searchParams }: { searchParams: SP }) {
   return (
     <main>
-      <PageHeader title="Semana" />
+      <PageHeader title="Semana" subtitle="7 dias de todos os espaços, por horário." />
       <Suspense fallback={<WeekSkeleton />}>
         <Semana searchParams={searchParams} />
       </Suspense>

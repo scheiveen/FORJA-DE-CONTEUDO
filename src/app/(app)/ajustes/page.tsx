@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge, Codigo, ListSkeleton, Empty, PageHeader } from "@/components/ui";
+import { Badge, Codigo, ListSkeleton, PageHeader } from "@/components/ui";
 import { getSpaces } from "@/lib/data";
 import { ERICK_ADJUST } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { resolveAdjustment } from "../actions";
 export default function AjustesPage() {
   return (
     <main>
-      <PageHeader title="Ajustes pedidos" />
+      <PageHeader title="Ajustes" subtitle="O que você pediu para refazer. Os apontamentos do revisor ficam na própria peça." />
       <Suspense fallback={<ListSkeleton grid />}>
         <Ajustes />
       </Suspense>
@@ -35,7 +35,18 @@ async function Ajustes() {
   return (
     <div className="space-y-3 px-4 py-3">
       <p className="text-sm text-stone-400">Ajustes que você pediu. O Hermes lê em GET /api/hermes/ajustes e devolve a peça corrigida; os do revisor aparecem na própria peça.</p>
-      {pieces.length === 0 && <Empty>Nenhum ajuste pendente.</Empty>}
+      {pieces.length === 0 && (
+        <div className="glass flex flex-col items-center gap-2 px-6 py-10 text-center">
+          <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-[#22C55E]/15 text-lg text-[#4ADE80]">
+            ✓
+          </span>
+          <h2 className="text-lg font-semibold">Nenhum ajuste pendente</h2>
+          <p className="max-w-md text-sm leading-normal text-stone-400">Para pedir um, abra a peça na Hoje ou na Fila e toque em Ajustar. O Hermes devolve a versão nova para aprovação.</p>
+          <Link href="/" className="mt-2 text-sm font-semibold text-accent-300 hover:text-accent-200">
+            Ver o que está para aprovar
+          </Link>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {pieces.map((p) => {
           const s = bySpace.get(p.space_id);

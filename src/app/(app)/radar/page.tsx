@@ -9,7 +9,7 @@ import { dayLabel } from "@/lib/time";
 export default function RadarPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   return (
     <main>
-      <PageHeader title="Radar" />
+      <PageHeader title="Radar" subtitle="Relatórios do Hermes com ideias de pauta. Cada ideia vira pedido ou é descartada com um motivo." />
       <Suspense fallback={<ListSkeleton grid />}>
         <Relatorios searchParams={searchParams} />
       </Suspense>

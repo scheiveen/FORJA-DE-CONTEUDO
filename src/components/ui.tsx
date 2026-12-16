@@ -1,28 +1,44 @@
 import { LogoMark } from "./logo";
 import Link from "next/link";
 
-export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
+/** Título da tela: grande, com uma linha de contexto embaixo e ações à direita. */
+export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-3 px-4 py-3">
-      <h1 className="flex min-w-0 items-center gap-2.5 text-xl font-semibold">
-        <LogoMark size={28} className="lg:hidden" />
-        <span className="truncate">{title}</span>
-      </h1>
-      {children}
+    <header className="flex flex-wrap items-end justify-between gap-3 px-4 pb-2 pt-4 lg:pb-3 lg:pt-6">
+      <div className="min-w-0">
+        <h1 className="flex min-w-0 items-center gap-2.5 text-2xl font-semibold leading-tight lg:text-[32px]">
+          <LogoMark size={28} className="lg:hidden" />
+          <span className="truncate">{title}</span>
+        </h1>
+        {subtitle && <p className="mt-1.5 text-sm text-stone-400 lg:text-[15px]">{subtitle}</p>}
+      </div>
+      {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
     </header>
   );
 }
 
-export function Chip({ href, on, children }: { href: string; on: boolean; children: React.ReactNode }) {
+/** Título de seção: pequeno, em caixa alta. */
+export function SectionTitle({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <h2 className={`text-xs font-semibold uppercase tracking-[0.06em] text-stone-400 ${className}`}>{children}</h2>;
+}
+
+export function Chip({ href, on, children, n }: { href: string; on: boolean; children: React.ReactNode; n?: number }) {
   return (
     <Link
       href={href}
-      className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium backdrop-blur-xl ${on ? "border-accent-500/60 bg-accent-500/20 text-white" : "border-stone-800 bg-stone-900 text-stone-300"}`}
+      aria-current={on ? "page" : undefined}
+      className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium backdrop-blur-xl lg:min-h-9 ${on ? "border-white/20 bg-white/[0.12] text-white" : "border-white/10 bg-white/5 text-stone-300 hover:bg-white/[0.08]"}`}
     >
       {children}
+      {!!n && <span className="tabular rounded-full bg-white/[0.14] px-1.5 text-xs font-bold text-stone-100">{n}</span>}
     </Link>
   );
 }
+
+/** Tabela do desktop: vidro, cabeçalho pequeno em caixa alta, linhas com divisória. */
+export const tableCls = "w-full table-fixed border-collapse text-left text-sm"; // larguras vão no <th> do cabeçalho
+export const thCls = "px-4 py-3 text-xs font-semibold uppercase tracking-[0.06em] text-stone-400";
+export const tdCls = "border-t border-white/[0.07] px-4 py-3 align-middle";
 
 /** Selo: pílula de status. Amarelo (orange) só para prazo e atenção. */
 export function Badge({ children, tone = "stone" }: { children: React.ReactNode; tone?: "stone" | "orange" | "green" | "red" | "sky" }) {
