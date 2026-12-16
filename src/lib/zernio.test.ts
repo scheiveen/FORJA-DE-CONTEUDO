@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./__fixtures__/zernio-analytics.json";
-import { buildZernioPost, buildZernioUpdates, createZernioPost, deleteZernioPost, updateZernioPost, zernioChangedFields, fetchAnalytics, mapAnalyticsPost, matchMetrics, youtubeTitle, ZernioPayloadError, type PieceForPost, type SpaceForPost } from "./zernio";
+import { buildZernioPost, buildZernioUpdates, createZernioPost, deleteZernioPost, updateZernioPost, zernioChangedFields, fetchAnalytics, mapAnalyticsPost, matchMetrics, networkThumb, youtubeTitle, ZernioPayloadError, type PieceForPost, type SpaceForPost } from "./zernio";
 
 const NOW = new Date("2026-12-12T12:00:00Z");
 const space: SpaceForPost = { timezone: "America/Sao_Paulo", zernio_instagram_account_id: "ig-acc", zernio_youtube_account_id: "yt-acc" };
@@ -188,6 +188,7 @@ describe("analytics", () => {
       zernio_post_id: "6b18114522af6c4a43f33bb7",
       published_at: "2026-12-08T21:03:46.000Z",
       platform_post_url: "https://www.instagram.com/reel/Dgs7MyVBIr4/",
+      thumbnail_url: null,
       views: 1235,
       reach: 1061,
       likes: 43,
@@ -203,6 +204,15 @@ describe("analytics", () => {
   it("mapeia o fixture real do YouTube (sem alcance falso)", () => {
     const row = mapAnalyticsPost(fixture.posts[1]);
     expect(row).toMatchObject({ platform: "youtube", views: 206, reach: null, saves: null, likes: 3, avg_watch_seconds: null });
+  });
+
+  it("pega a capa do post na rede", () => {
+    const ig = "https://scontent-gru2-1.cdninstagram.com/v/t51/capa.jpg?oe=6A0B1C2D";
+    expect(mapAnalyticsPost({ ...fixture.posts[0], thumbnailUrl: ig }).thumbnail_url).toBe(ig);
+    expect(networkThumb({ mediaItems: [{ type: "video", url: "https://x/v.mp4", thumbnail: "https://media.zernio.com/media/external-posts/a.jpg" }] })).toBe("https://media.zernio.com/media/external-posts/a.jpg");
+    expect(networkThumb({ mediaItems: [{ type: "image", url: "https://x/foto.jpg" }] })).toBe("https://x/foto.jpg");
+    expect(networkThumb({ mediaItems: [{ type: "video", url: "https://x/v.mp4" }] })).toBeNull();
+    expect(networkThumb({ thumbnailUrl: "http://inseguro/a.jpg" })).toBeNull();
   });
 
   it("casa peças pelo id do post no Zernio", () => {

@@ -418,6 +418,7 @@ export type Database = {
           approved_at: string | null
           caption: string
           codigo: string
+          capa_rede: string | null
           cover_url: string | null
           created_at: string
           external_id: string | null
@@ -450,6 +451,7 @@ export type Database = {
           approved_at?: string | null
           caption?: string
           codigo?: string
+          capa_rede?: string | null
           cover_url?: string | null
           created_at?: string
           external_id?: string | null
@@ -481,6 +483,7 @@ export type Database = {
           approved_at?: string | null
           caption?: string
           codigo?: string
+          capa_rede?: string | null
           cover_url?: string | null
           created_at?: string
           external_id?: string | null

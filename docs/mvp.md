@@ -383,10 +383,12 @@ O painel consulta `GET /api/painel/novidades` (sessão do Erick, não é do Herm
 
 ```bash
 curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/metricas
-# {"checked":N,"saved":M,"leituras":{"48h":X,"7d":Y}}
+# {"checked":N,"saved":M,"leituras":{"48h":X,"7d":Y},"capas":C}
 ```
 
 Pega peças com post no Zernio previstas há 48h–30 dias; busca `GET /analytics?platform=…&fromDate&toDate` (paginado) e casa pelo id do post (`latePostId`). Grava a leitura **48h** quando a peça passa de 48h e a leitura **7d** quando passa de 7 dias (cada uma uma vez por plataforma; peça que já passou de 7 dias sem nenhuma leitura ganha só a de 7d). Na primeira leitura marca **Publicado** e salva o link. Sem `CRON_SECRET` certo → 401; sem `ZERNIO_API_KEY` → 503. `vercel.json` agenda 1x por dia às 12:00 UTC (09h em São Paulo).
+
+Na mesma rodada copia a **capa do post como está na rede** (`thumbnailUrl` do analytics; Instagram primeiro, senão YouTube) para o bucket `midias` em `<espaço>/rede/<peça>-<plataforma>.jpg` e grava em `pieces.capa_rede` (até 40 peças sem capa por rodada, as mais novas primeiro). A capa do CDN do Instagram expira, por isso a cópia. Resultados mostra essa capa (senão a capa da peça ou a primeira mídia) no ranking e na grade **Como está no perfil**.
 
 ### Importar posts do Zernio — `GET /api/cron/importar-zernio`
 

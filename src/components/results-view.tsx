@@ -49,15 +49,66 @@ const watch = (list: ResultMetric[]) => {
   return list.find((m) => m.platform === "instagram" && m.avg_watch_seconds !== null)?.avg_watch_seconds ?? (v.length ? Math.max(...v) : null);
 };
 
-function Thumb({ thumb, small = false }: { thumb: ResultRow["thumb"]; small?: boolean }) {
+/** Link do post na rede: Instagram primeiro (é a capa que aparece no perfil). */
+const netUrl = (urls: Record<string, string>) => urls.instagram ?? Object.values(urls)[0] ?? null;
+
+function Capa({ thumb, className = "" }: { thumb: ResultRow["thumb"]; className?: string }) {
   return (
-    <span className={`block aspect-[9/16] shrink-0 overflow-hidden bg-black ring-1 ring-white/10 ${small ? "w-7 rounded-md" : "w-12 rounded-lg"}`}>
+    <span className={`block overflow-hidden bg-black ${className}`}>
       {thumb?.type === "image" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumb.url} alt="" loading="lazy" className="h-full w-full object-cover" />
       )}
       {thumb?.type === "video" && <video src={`${thumb.url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />}
     </span>
+  );
+}
+
+/** Capa no formato do perfil (3:4); abre o post na rede quando há link. */
+function Thumb({ thumb, url, small = false }: { thumb: ResultRow["thumb"]; url?: string | null; small?: boolean }) {
+  const cls = `aspect-[3/4] shrink-0 ring-1 ring-white/10 ${small ? "w-10 rounded-md" : "w-16 rounded-lg"}`;
+  return url ? (
+    <a href={url} target="_blank" rel="noreferrer" aria-label="Abrir o post na rede" className="shrink-0">
+      <Capa thumb={thumb} className={cls} />
+    </a>
+  ) : (
+    <Capa thumb={thumb} className={cls} />
+  );
+}
+
+/** Grade como no perfil: posts do período por data (12 no celular, 16 no desktop), capa 3:4 e views em cima. */
+function GradePerfil({ rows }: { rows: { piece: ResultRow; views: number | null }[] }) {
+  const grid = [...rows].sort((a, b) => Date.parse(b.piece.when ?? "") - Date.parse(a.piece.when ?? "")).slice(0, 16);
+  return (
+    <ul className="grid grid-cols-3 gap-0.5 overflow-hidden rounded-xl sm:grid-cols-4 lg:grid-cols-8">
+      {grid.map(({ piece, views }, i) => {
+        const url = netUrl(piece.urls);
+        const inner = (
+          <>
+            <Capa thumb={piece.thumb} className="aspect-[3/4] w-full" />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
+              <svg viewBox="0 0 24 24" aria-hidden className="h-3.5 w-3.5 fill-current">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span className="tabular">{fmtNum(views)}</span>
+            </span>
+          </>
+        );
+        return (
+          <li key={piece.id} className={`relative min-w-0 ${i >= 12 ? "hidden lg:block" : ""}`}>
+            {url ? (
+              <a href={url} target="_blank" rel="noreferrer" title={piece.title} className="block">
+                {inner}
+              </a>
+            ) : (
+              <Link href={`/pecas/${piece.id}`} title={piece.title} className="block">
+                {inner}
+              </Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -104,6 +155,13 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
               </li>
             )}
           </ul>
+        </section>
+      )}
+
+      {ranking.length > 0 && (
+        <section>
+          <SectionTitle className={h2}>Como está no perfil</SectionTitle>
+          <GradePerfil rows={ranking} />
         </section>
       )}
 
@@ -199,7 +257,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                 <li key={p.id} className="glass min-w-0 p-3">
                   <div className="flex min-w-0 items-start gap-3">
                     <span className="tabular w-5 shrink-0 pt-0.5 text-right text-sm text-stone-500">{i + 1}</span>
-                    <Thumb thumb={p.thumb} />
+                    <Thumb thumb={p.thumb} url={netUrl(p.urls)} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <Link href={`/pecas/${p.id}`} className="line-clamp-2 min-w-0 break-words text-[15px] font-semibold leading-snug">
@@ -278,7 +336,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                       <td className={`${cell} text-stone-500`}>{i + 1}</td>
                       <th scope="row" className={`${cell} font-normal`}>
                         <span className="flex min-w-0 items-center gap-2.5">
-                          <Thumb thumb={p.thumb} small />
+                          <Thumb thumb={p.thumb} url={netUrl(p.urls)} small />
                           <span className="min-w-0">
                             {url ? (
                               <a href={url} target="_blank" rel="noreferrer" className="block truncate text-stone-100 hover:underline">

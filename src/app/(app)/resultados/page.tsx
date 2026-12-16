@@ -33,7 +33,7 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
 
   let q = db
     .from("pieces")
-    .select("id, codigo, title, space_id, format, mode, origem, caption, cover_url, media, published_at, scheduled_at, platform_urls, piece_metrics(*)")
+    .select("id, codigo, title, space_id, format, mode, origem, caption, capa_rede, cover_url, media, published_at, scheduled_at, platform_urls, piece_metrics(*)")
     .or(`published_at.gte."${since}",and(published_at.is.null,stage.eq.Publicado,scheduled_at.gte."${since}")`)
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(500);
@@ -43,10 +43,11 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
   if (error) throw new Error(error.message);
   const bySpace = new Map(spaces.map((s) => [s.id, s]));
 
-  // miniatura: capa, senão a primeira imagem, senão o primeiro quadro do vídeo
+  // miniatura: a capa como está na rede (copiada pelo cron), senão a capa da peça, a primeira imagem ou o primeiro quadro do vídeo
   const thumbs = pieces.map((p) => {
     const media = parseMedia(p.media);
     const first = media.find((m) => m.type === "image") ?? media[0];
+    if (p.capa_rede) return { url: p.capa_rede, type: "image" as const };
     return p.cover_url ? { url: p.cover_url, type: "image" as const } : first ? { url: first.url, type: first.type ?? ("image" as const) } : null;
   });
   const sign = await makeSigner(db, thumbs.map((t) => t?.url));

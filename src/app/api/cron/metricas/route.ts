@@ -1,4 +1,5 @@
 import { cronAuthorized } from "@/lib/cron-auth";
+import { salvarCapaRede } from "@/lib/capa-rede";
 import { addEvent } from "@/lib/data";
 import { pickStage, STAGE_PUBLISHED, zernioIds } from "@/lib/pieces";
 import { LEITURA_MS, leituraPendente, type Leitura } from "@/lib/resultados";
@@ -8,6 +9,10 @@ import { fetchAnalytics, matchMetrics, type Platform, type ZernioAnalyticsPost }
 
 // GET /api/cron/metricas — grava as métricas do Zernio: uma leitura 48h depois de publicar e outra aos 7 dias
 // (uma vez por peça, plataforma e leitura). Peça que entra já com 7 dias ou mais ganha só a de 7d.
+// De quebra copia para o Storage a capa do post como está na rede (pieces.capa_rede), para a aba Resultados.
+export const maxDuration = 60;
+const CAPAS_POR_RODADA = 40;
+
 export async function GET(req: Request) {
   if (!cronAuthorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
   const apiKey = process.env.ZERNIO_API_KEY?.trim();
@@ -43,10 +48,24 @@ export async function GET(req: Request) {
       return { ...p, ids, want };
     })
     .filter((p) => Object.keys(p.ids).length > 0);
-  if (!pending.length) return Response.json({ checked: 0, saved: 0 });
+  // peças publicadas pelo Zernio que ainda não têm a capa da rede (as mais novas primeiro)
+  const { data: semCapa, error: capaErr } = await db
+    .from("pieces")
+    .select("id, scheduled_at, published_at, zernio_post_ids, space:spaces(slug)")
+    .is("capa_rede", null)
+    .not("scheduled_at", "is", null)
+    .lte("scheduled_at", new Date(now).toISOString())
+    .neq("zernio_post_ids", "{}")
+    .order("scheduled_at", { ascending: false })
+    .limit(CAPAS_POR_RODADA);
+  if (capaErr) return Response.json({ error: capaErr.message }, { status: 500 });
+  const capas = semCapa.filter((p) => Object.keys(zernioIds(p.zernio_post_ids)).length > 0);
 
-  const platforms = [...new Set(pending.flatMap((p) => Object.keys(p.ids)))] as Platform[];
-  const fromDate = addDays(pending.map((p) => p.scheduled_at!.slice(0, 10)).sort()[0], -1);
+  if (!pending.length && !capas.length) return Response.json({ checked: 0, saved: 0, capas: 0 });
+
+  const platforms = [...new Set([...pending.flatMap((p) => Object.keys(p.ids)), ...capas.flatMap((p) => Object.keys(zernioIds(p.zernio_post_ids)))])] as Platform[];
+  const dates = [...pending, ...capas].map((p) => (p.published_at ?? p.scheduled_at!).slice(0, 10)).sort();
+  const fromDate = addDays(dates[0], -1);
   const toDate = new Date(now).toISOString().slice(0, 10);
   const posts: ZernioAnalyticsPost[] = [];
   for (const pl of platforms) {
@@ -67,7 +86,8 @@ export async function GET(req: Request) {
   let saved = 0;
   const leituras: Record<Leitura, number> = { "48h": 0, "7d": 0 };
   for (const { pieceId, row } of matches) {
-    const { platform, zernio_post_id, published_at, platform_post_url, ...metrics } = row;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a capa vai para pieces, não para piece_metrics
+    const { platform, zernio_post_id, published_at, platform_post_url, thumbnail_url, ...metrics } = row;
     const piece = byId.get(pieceId)!;
     const leitura = piece.want[platform];
     const lido = new Date().toISOString();
@@ -87,5 +107,23 @@ export async function GET(req: Request) {
     await addEvent(db, pieceId, "metrics", `Métricas ${leitura} (${platform}): ${metrics.views ?? 0} views`, { leitura }, "cron");
   }
 
-  return Response.json({ checked: pending.length, saved, leituras });
+  // capa da rede: Instagram primeiro (é a que aparece no feed), senão YouTube
+  let capasSalvas = 0;
+  const capaMatches = matchMetrics(
+    capas.map((p) => ({ id: p.id, zernio_post_ids: zernioIds(p.zernio_post_ids) })),
+    posts,
+  ).sort((a, b) => (a.row.platform === "instagram" ? 0 : 1) - (b.row.platform === "instagram" ? 0 : 1));
+  const feitas = new Set<string>();
+  for (const { pieceId, row } of capaMatches) {
+    if (feitas.has(pieceId) || !row.thumbnail_url) continue;
+    const piece = capas.find((p) => p.id === pieceId)!;
+    const slug = (piece.space as unknown as { slug: string } | null)?.slug ?? "";
+    const ref = await salvarCapaRede(db, row.thumbnail_url, { spaceSlug: slug, pieceId, platform: row.platform });
+    if (!ref) continue;
+    feitas.add(pieceId);
+    const { error: capaUpErr } = await db.from("pieces").update({ capa_rede: ref }).eq("id", pieceId);
+    if (!capaUpErr) capasSalvas++;
+  }
+
+  return Response.json({ checked: pending.length, saved, leituras, capas: capasSalvas });
 }

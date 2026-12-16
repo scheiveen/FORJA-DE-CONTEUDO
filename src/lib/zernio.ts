@@ -224,6 +224,8 @@ export type ZernioAnalyticsPost = {
   publishedAt?: string | null;
   platform?: string;
   platformPostUrl?: string | null;
+  thumbnailUrl?: string | null;
+  mediaItems?: { type?: string; url?: string; thumbnail?: string | null }[];
   analytics?: Record<string, number | null | undefined | string>;
 };
 
@@ -232,6 +234,8 @@ export type MetricsRow = {
   zernio_post_id: string | null;
   published_at: string | null;
   platform_post_url: string | null;
+  /** capa como está na rede (URL do CDN pode expirar: copiar para o Storage) */
+  thumbnail_url: string | null;
   views: number | null;
   reach: number | null;
   likes: number | null;
@@ -249,6 +253,13 @@ const positive = (v: unknown) => {
   return n !== null && n > 0 ? n : null;
 };
 
+/** Capa do post na rede: thumbnailUrl do analytics, senão a capa (ou a imagem) do primeiro item. */
+export function networkThumb(p: ZernioAnalyticsPost): string | null {
+  const first = p.mediaItems?.[0];
+  const url = p.thumbnailUrl || first?.thumbnail || (first?.type === "image" ? first.url : null) || null;
+  return url && /^https:\/\//.test(url) ? url : null;
+}
+
 /** Um item de GET /analytics → linha de piece_metrics. */
 export function mapAnalyticsPost(p: ZernioAnalyticsPost): MetricsRow {
   const a = p.analytics ?? {};
@@ -260,6 +271,7 @@ export function mapAnalyticsPost(p: ZernioAnalyticsPost): MetricsRow {
     zernio_post_id: p.latePostId ?? p._id ?? null,
     published_at: p.publishedAt ?? null,
     platform_post_url: p.platformPostUrl ?? null,
+    thumbnail_url: networkThumb(p),
     views: num(a.views),
     // YouTube não informa alcance (vem 0): guardamos vazio em vez de zero falso
     reach: platform === "youtube" ? positive(a.reach) : num(a.reach),
