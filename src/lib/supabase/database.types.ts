@@ -166,6 +166,48 @@ export type Database = {
           },
         ]
       }
+      integration_events: {
+        Row: {
+          acao: string
+          ator: string
+          created_at: string
+          detalhe: string | null
+          id: string
+          ok: boolean
+          provider: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          ator: string
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          ok?: boolean
+          provider: string
+          space_id: string
+        }
+        Update: {
+          acao?: string
+          ator?: string
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          ok?: boolean
+          provider?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_events_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       material_counters: {
         Row: {
           prefixo: string
@@ -223,13 +265,13 @@ export type Database = {
       }
       piece_metrics: {
         Row: {
-          leitura: string
-          lido_em: string
           avg_watch_seconds: number | null
           comments: number | null
           completion_rate: number | null
           engagement_rate: number | null
           fetched_at: string
+          leitura: string
+          lido_em: string
           likes: number | null
           piece_id: string
           platform: string
@@ -242,13 +284,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          leitura?: string
-          lido_em?: string
           avg_watch_seconds?: number | null
           comments?: number | null
           completion_rate?: number | null
           engagement_rate?: number | null
           fetched_at?: string
+          leitura?: string
+          lido_em?: string
           likes?: number | null
           piece_id: string
           platform: string
@@ -260,13 +302,13 @@ export type Database = {
           views?: number | null
         }
         Update: {
-          leitura?: string
-          lido_em?: string
           avg_watch_seconds?: number | null
           comments?: number | null
           completion_rate?: number | null
           engagement_rate?: number | null
           fetched_at?: string
+          leitura?: string
+          lido_em?: string
           likes?: number | null
           piece_id?: string
           platform?: string
@@ -371,7 +413,7 @@ export type Database = {
           cover_url: string | null
           created_at: string
           id: string
-          media: Json
+          media: NonNullable<Json>
           message: string | null
           n: number
           piece_id: string
@@ -382,7 +424,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           id?: string
-          media?: Json
+          media?: NonNullable<Json>
           message?: string | null
           n: number
           piece_id: string
@@ -392,7 +434,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           id?: string
-          media?: Json
+          media?: NonNullable<Json>
           message?: string | null
           n?: number
           piece_id?: string
@@ -409,16 +451,13 @@ export type Database = {
       }
       pieces: {
         Row: {
-          origem: string
-          plano: Json | null
-          roteiro_aprovado_em: string | null
           adjustment_note: string | null
-          adjustment_source: string | null
           adjustment_requested_at: string | null
+          adjustment_source: string | null
           approved_at: string | null
+          capa_rede: string | null
           caption: string
           codigo: string
-          capa_rede: string | null
           cover_url: string | null
           created_at: string
           external_id: string | null
@@ -428,10 +467,13 @@ export type Database = {
           media: NonNullable<Json>
           mode: string
           notes: string | null
+          origem: string
+          plano: Json | null
           platform_urls: NonNullable<Json>
           platforms: string[]
           published_at: string | null
           review_round: number
+          roteiro_aprovado_em: string | null
           scheduled_at: string | null
           space_id: string
           stage: string
@@ -442,16 +484,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          origem?: string
-          plano?: Json | null
-          roteiro_aprovado_em?: string | null
           adjustment_note?: string | null
-          adjustment_source?: string | null
           adjustment_requested_at?: string | null
+          adjustment_source?: string | null
           approved_at?: string | null
+          capa_rede?: string | null
           caption?: string
           codigo?: string
-          capa_rede?: string | null
           cover_url?: string | null
           created_at?: string
           external_id?: string | null
@@ -461,10 +500,13 @@ export type Database = {
           media?: NonNullable<Json>
           mode?: string
           notes?: string | null
+          origem?: string
+          plano?: Json | null
           platform_urls?: NonNullable<Json>
           platforms?: string[]
           published_at?: string | null
           review_round?: number
+          roteiro_aprovado_em?: string | null
           scheduled_at?: string | null
           space_id: string
           stage?: string
@@ -474,16 +516,13 @@ export type Database = {
           zernio_post_ids?: NonNullable<Json>
         }
         Update: {
-          origem?: string
-          plano?: Json | null
-          roteiro_aprovado_em?: string | null
           adjustment_note?: string | null
-          adjustment_source?: string | null
           adjustment_requested_at?: string | null
+          adjustment_source?: string | null
           approved_at?: string | null
+          capa_rede?: string | null
           caption?: string
           codigo?: string
-          capa_rede?: string | null
           cover_url?: string | null
           created_at?: string
           external_id?: string | null
@@ -493,10 +532,13 @@ export type Database = {
           media?: NonNullable<Json>
           mode?: string
           notes?: string | null
+          origem?: string
+          plano?: Json | null
           platform_urls?: NonNullable<Json>
           platforms?: string[]
           published_at?: string | null
           review_round?: number
+          roteiro_aprovado_em?: string | null
           scheduled_at?: string | null
           space_id?: string
           stage?: string
@@ -592,7 +634,7 @@ export type Database = {
       radar_reports: {
         Row: {
           created_at: string
-          destaques: Json
+          destaques: NonNullable<Json>
           id: string
           periodo_fim: string
           periodo_inicio: string
@@ -604,7 +646,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          destaques?: Json
+          destaques?: NonNullable<Json>
           id?: string
           periodo_fim: string
           periodo_inicio: string
@@ -615,7 +657,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          destaques?: Json
+          destaques?: NonNullable<Json>
           id?: string
           periodo_fim?: string
           periodo_inicio?: string
@@ -730,7 +772,7 @@ export type Database = {
           id: string
           last_error: string | null
           last_tested_at: string | null
-          meta: Json
+          meta: NonNullable<Json>
           provider: string
           secret_id: string
           space_id: string
@@ -743,7 +785,7 @@ export type Database = {
           id?: string
           last_error?: string | null
           last_tested_at?: string | null
-          meta?: Json
+          meta?: NonNullable<Json>
           provider: string
           secret_id: string
           space_id: string
@@ -755,56 +797,31 @@ export type Database = {
           id?: string
           last_error?: string | null
           last_tested_at?: string | null
-          meta?: Json
+          meta?: NonNullable<Json>
           provider?: string
           secret_id?: string
           space_id?: string
           status?: string
           updated_at?: string
         }
-        Relationships: []
-      }
-      integration_events: {
-        Row: {
-          acao: string
-          ator: string
-          created_at: string
-          detalhe: string | null
-          id: string
-          ok: boolean
-          provider: string
-          space_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          acao: string
-          ator: string
-          created_at?: string
-          detalhe?: string | null
-          id?: string
-          ok?: boolean
-          provider: string
-          space_id: string
-        }
-        Update: {
-          acao?: string
-          ator?: string
-          created_at?: string
-          detalhe?: string | null
-          id?: string
-          ok?: boolean
-          provider?: string
-          space_id?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "space_integrations_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       spaces: {
         Row: {
-          require_script_approval: boolean
           created_at: string
           id: string
+          marca: NonNullable<Json>
           name: string
           position: number
+          require_script_approval: boolean
           review_criteria: string | null
           review_enabled: boolean
           review_max_rounds: number
@@ -812,18 +829,18 @@ export type Database = {
           slug: string
           stages: string[]
           timezone: string
+          usa_chave_env: boolean
           zernio_instagram_account_id: string | null
           zernio_youtube_account_id: string | null
-          marca: Json
-          usa_chave_env: boolean
         }
         ComputedFields: never
         Insert: {
-          require_script_approval?: boolean
           created_at?: string
           id?: string
+          marca?: NonNullable<Json>
           name: string
           position?: number
+          require_script_approval?: boolean
           review_criteria?: string | null
           review_enabled?: boolean
           review_max_rounds?: number
@@ -831,17 +848,17 @@ export type Database = {
           slug: string
           stages?: string[]
           timezone?: string
+          usa_chave_env?: boolean
           zernio_instagram_account_id?: string | null
           zernio_youtube_account_id?: string | null
-          marca?: Json
-          usa_chave_env?: boolean
         }
         Update: {
-          require_script_approval?: boolean
           created_at?: string
           id?: string
+          marca?: NonNullable<Json>
           name?: string
           position?: number
+          require_script_approval?: boolean
           review_criteria?: string | null
           review_enabled?: boolean
           review_max_rounds?: number
@@ -849,10 +866,9 @@ export type Database = {
           slug?: string
           stages?: string[]
           timezone?: string
+          usa_chave_env?: boolean
           zernio_instagram_account_id?: string | null
           zernio_youtube_account_id?: string | null
-          marca?: Json
-          usa_chave_env?: boolean
         }
         Relationships: []
       }
@@ -861,9 +877,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      integracao_remover: { Args: { p_space: string; p_provider: string }; Returns: undefined }
-      integracao_salvar: { Args: { p_space: string; p_provider: string; p_secret: string; p_meta: Json }; Returns: undefined }
-      integracao_segredo: { Args: { p_space: string; p_provider: string }; Returns: string | null }
+      integracao_remover: {
+        Args: { p_provider: string; p_space: string }
+        Returns: undefined
+      }
+      integracao_salvar: {
+        Args: {
+          p_meta: Json
+          p_provider: string
+          p_secret: string
+          p_space: string
+        }
+        Returns: undefined
+      }
+      integracao_segredo: {
+        Args: { p_provider: string; p_space: string }
+        Returns: string
+      }
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       material_prefixo: { Args: { fmt: string; mat: string }; Returns: string }
       proximo_codigo: { Args: { prefixo: string }; Returns: string }
