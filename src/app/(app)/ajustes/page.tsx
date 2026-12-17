@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Codigo, ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
 import { ERICK_ADJUST } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { dayLabel, hourLabel } from "@/lib/time";
 import { resolveAdjustment } from "../actions";
 
@@ -20,11 +20,12 @@ export default function AjustesPage() {
 
 async function Ajustes() {
   const db = await createClient();
+  const sid = await ativoId();
   const [spaces, { data: pieces, error }] = await Promise.all([
-    getSpaces(db),
+    spacesAtivos(),
     db
       .from("pieces")
-      .select("id, codigo, title, space_id, stage, adjustment_note, adjustment_requested_at, scheduled_at")
+      .select("id, codigo, title, space_id, stage, adjustment_note, adjustment_requested_at, scheduled_at").eq("space_id", sid)
       .not("adjustment_requested_at", "is", null)
       .or(ERICK_ADJUST)
       .order("adjustment_requested_at", { ascending: false }),

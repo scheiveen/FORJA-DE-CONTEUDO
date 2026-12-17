@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { ExcluirPedido } from "@/components/excluir";
 import { RequestCard, type RequestRow } from "@/components/request-ui";
 import { Badge, Chip, Empty, ListSkeleton, PageHeader, btnHeader, tableCls, tdCls, thCls } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
 import { TIPO_LABEL, type Tipo } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { dayLabel, hourLabel } from "@/lib/time";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -51,9 +51,10 @@ function prazo(iso: string | null, now: Date) {
 async function Pedidos({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const db = await createClient();
+  const sid = await ativoId();
   const [spaces, { data, error }] = await Promise.all([
-    getSpaces(db),
-    db.from("requests").select("id, titulo, tipo, status, prioridade, horario_desejado, created_at, piece_ids, workspace_id").order("prioridade", { ascending: false }).order("created_at", { ascending: false }).limit(300),
+    spacesAtivos(),
+    db.from("requests").select("id, titulo, tipo, status, prioridade, horario_desejado, created_at, piece_ids, workspace_id").eq("workspace_id", sid).order("prioridade", { ascending: false }).order("created_at", { ascending: false }).limit(300),
   ]);
   if (error) throw new Error(error.message);
   const bySpace = new Map(spaces.map((s) => [s.id, s]));

@@ -818,6 +818,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          logo_url: string | null
           marca: NonNullable<Json>
           name: string
           position: number
@@ -837,6 +838,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          logo_url?: string | null
           marca?: NonNullable<Json>
           name: string
           position?: number
@@ -855,6 +857,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          logo_url?: string | null
           marca?: NonNullable<Json>
           name?: string
           position?: number

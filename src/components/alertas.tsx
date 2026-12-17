@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId } from "@/lib/espaco-ativo";
 import { HideOnHome } from "./hide-on-home";
 
 export type AlertRow = { id: string; tipo: string; mensagem: string; piece_id: string | null; criado_em: string; resolvido_em: string | null; notificado: boolean; space: { name: string } | null };
@@ -40,9 +41,10 @@ export function AlertStrip({ alerts }: { alerts: AlertRow[] }) {
 }
 
 export async function openAlerts(db: Awaited<ReturnType<typeof createClient>>) {
+  const sid = await ativoId();
   const { data } = await db
     .from("alerts")
-    .select("id, tipo, mensagem, piece_id, criado_em, resolvido_em, notificado, space:spaces(name)")
+    .select("id, tipo, mensagem, piece_id, criado_em, resolvido_em, notificado, space:spaces(name)").eq("workspace_id", sid)
     .is("resolvido_em", null)
     .order("criado_em", { ascending: false })
     .limit(50);

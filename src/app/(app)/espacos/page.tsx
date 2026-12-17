@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { SpaceForm } from "@/components/space-form";
 import { DEFAULT_CRITERIA, DEFAULT_MAX_ROUNDS } from "@/lib/revisor";
 import { Badge, ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
+import { EspacoAvatar } from "@/components/logo-espaco";
+import { espacos } from "@/lib/espaco-ativo";
 import { espacosComStatus } from "@/lib/espaco-view";
 import { DEFAULT_STAGES } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
@@ -26,14 +27,16 @@ export default function EspacosPage() {
 
 async function Espacos() {
   const db = await createClient();
-  const lista = await espacosComStatus(db, await getSpaces(db));
+  const { todos, logo } = await espacos();
+  const lista = await espacosComStatus(db, todos);
   return (
     <div className="max-w-3xl space-y-3 px-4 py-4">
       {lista.map(({ space: s, pronto, passos }) => {
         const falta = passos.filter((p) => !p.ok);
         return (
           <Link key={s.id} href={`/espacos/${s.slug}${pronto ? "" : `?aba=${falta[0]?.aba ?? "geral"}`}`} className="glass flex items-center justify-between gap-3 p-4">
-            <span className="min-w-0">
+            <EspacoAvatar name={s.name} logo={logo(s.id)} size={40} />
+            <span className="min-w-0 flex-1">
               <span className="block font-semibold">{s.name}</span>
               <span className="block truncate text-xs text-stone-400">
                 {s.timezone} · IG {s.zernio_instagram_account_id ? "✓" : "—"} · YT {s.zernio_youtube_account_id ? "✓" : "—"}

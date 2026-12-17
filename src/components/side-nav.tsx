@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "@/app/(app)/actions";
+import { EspacoSwitcher, type EspacoLite } from "./espaco-switcher";
 import { LogoMark } from "./logo";
 import { NotificacoesBotao } from "./tempo-real";
 import { isActive, NAV_GROUPS, NAV_ITEMS, NavBadge, NavIcon, type NavBadges } from "./bottom-nav";
 
-type SpaceLite = { slug: string; name: string };
 
 function Item({ href, path, badges }: { href: string; path: string | null; badges: NavBadges }) {
   const it = NAV_ITEMS.find((i) => i.href === href)!;
@@ -27,26 +27,14 @@ function Item({ href, path, badges }: { href: string; path: string | null; badge
   );
 }
 
-function Side({ path, space, user, badges = {} }: { path: string | null; space: string | null; user: string | null; badges?: NavBadges }) {
+function Side({ path, espacos, ativo, user, badges = {} }: { path: string | null; espacos?: EspacoLite[]; ativo?: EspacoLite | null; user: string | null; badges?: NavBadges }) {
   return (
     <aside className="fixed inset-y-3 left-3 z-20 hidden w-[260px] flex-col gap-3.5 rounded-3xl border border-white/10 bg-white/5 px-3 pb-3.5 pt-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_16px_40px_rgba(0,0,0,0.30)] backdrop-blur-[28px] backdrop-saturate-[170%] lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-1.5">
         <LogoMark size={30} />
         <span className="text-[15px] font-bold tracking-[0.16em]">FORJA</span>
       </Link>
-      <Link
-        href="/espacos"
-        aria-label={`Trocar espaço. Atual: ${space ?? "…"}`}
-        className="flex h-11 items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.06] pl-1.5 pr-3 text-sm font-semibold"
-      >
-        <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-white/10 text-[13px] font-bold">
-          {(space ?? "…").charAt(0).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1 truncate">{space ?? "…"}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A1A1AA" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
-        </svg>
-      </Link>
+      {espacos ? <EspacoSwitcher espacos={espacos} ativo={ativo ?? null} /> : <div className="h-11 rounded-full border border-white/12 bg-white/[0.06]" />}
       <nav aria-label="Navegação principal" className="-mx-1 flex-1 space-y-3.5 overflow-y-auto px-1">
         {NAV_GROUPS.map((g) => (
           <div key={g.label || "inicio"}>
@@ -79,14 +67,12 @@ function Side({ path, space, user, badges = {} }: { path: string | null; space: 
   );
 }
 
-/** Barra lateral do desktop (≥ 1024px). Espaço ativo = ?espaco= da página, ou o único espaço, ou "Todos". */
-export function SideNav({ spaces, badges, user }: { spaces: SpaceLite[]; badges?: NavBadges; user: string | null }) {
+/** Barra lateral do desktop (≥ 1024px). O seletor abaixo da logo define o espaço ativo de todo o app. */
+export function SideNav({ espacos, ativo, badges, user }: { espacos: EspacoLite[]; ativo: EspacoLite | null; badges?: NavBadges; user: string | null }) {
   const path = usePathname();
-  const slug = useSearchParams().get("espaco");
-  const space = spaces.find((s) => s.slug === slug)?.name ?? (spaces.length === 1 ? spaces[0].name : "Todos os espaços");
-  return <Side path={path} space={space} badges={badges} user={user} />;
+  return <Side path={path} espacos={espacos} ativo={ativo} badges={badges} user={user} />;
 }
 
 export function SideNavStatic() {
-  return <Side path={null} space={null} user={null} />;
+  return <Side path={null} user={null} />;
 }

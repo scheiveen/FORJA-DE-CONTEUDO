@@ -23,7 +23,7 @@ export function FabPedido({ spaces }: { spaces: SpaceLite[] }) {
 function Fab({ spaces }: { spaces: SpaceLite[] }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(createRequest, null);
-  const [spaceId, setSpaceId] = useState(spaces[0].id);
+  const spaceId = spaces[0].id;
   const [briefing, setBriefing] = useState("");
   const [anexos, setAnexos] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -67,17 +67,8 @@ function Fab({ spaces }: { spaces: SpaceLite[] }) {
           </div>
           <input type="hidden" name="tipo" value="outro" />
           <input type="hidden" name="anexos" value={anexos.join("\n")} />
-          {spaces.length > 1 ? (
-            <select name="space_id" value={spaceId} onChange={(e) => setSpaceId(e.target.value)} aria-label="Espaço" className={inputCls}>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input type="hidden" name="space_id" value={spaceId} />
-          )}
+          {/* espaço = o ativo (seletor abaixo da logo) */}
+          <input type="hidden" name="space_id" value={spaceId} />
           <div>
             <label htmlFor="fab-briefing" className={labelCls}>
               O que você quer?

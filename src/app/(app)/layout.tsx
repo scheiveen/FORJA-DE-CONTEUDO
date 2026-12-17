@@ -4,7 +4,7 @@ import { AvisosBar, AvisosBarSkeleton } from "@/components/avisos-bar";
 import { BottomNavStatic } from "@/components/bottom-nav";
 import { SideNavStatic } from "@/components/side-nav";
 import { TempoReal } from "@/components/tempo-real";
-import { BottomNavWithBadges, FabPedidoWithSpaces, SideNavWithSpaces } from "@/components/side-nav-server";
+import { BottomNavWithBadges, EspacoTopoMobile, FabPedidoWithSpaces, SideNavWithSpaces } from "@/components/side-nav-server";
 import { HideOnHome } from "@/components/hide-on-home";
 
 // < 1024px: menu inferior; ≥ 1024px: barra lateral fixa, barra superior com busca e conteúdo até 1168px
@@ -16,6 +16,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SideNavWithSpaces />
       </Suspense>
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col md:max-w-none">
+        <Suspense fallback={<div className="h-14 lg:hidden" />}>
+          <EspacoTopoMobile />
+        </Suspense>
         <Suspense>
           <AlertasBar />
         </Suspense>

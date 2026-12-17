@@ -4,6 +4,7 @@ import { alertHref, TIPO_ALERTA, type AlertRow } from "@/components/alertas";
 import { NotificacoesBotao } from "@/components/tempo-real";
 import { Badge, ListSkeleton, PageHeader, SectionTitle } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId } from "@/lib/espaco-ativo";
 import { dayLabel, hourLabel } from "@/lib/time";
 
 export default function AlertasPage() {
@@ -21,7 +22,8 @@ const TZ = "America/Sao_Paulo";
 
 async function Alertas() {
   const db = await createClient();
-  const { data, error } = await db.from("alerts").select("id, tipo, mensagem, piece_id, criado_em, resolvido_em, notificado, space:spaces(name)").order("criado_em", { ascending: false }).limit(200);
+  const sid = await ativoId();
+  const { data, error } = await db.from("alerts").select("id, tipo, mensagem, piece_id, criado_em, resolvido_em, notificado, space:spaces(name)").eq("workspace_id", sid).order("criado_em", { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as unknown as AlertRow[];
   const abertos = rows.filter((a) => !a.resolvido_em);

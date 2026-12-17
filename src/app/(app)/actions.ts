@@ -1,7 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ESPACO_COOKIE } from "@/lib/espaco-ativo";
 import { approvePieceCore, schedulePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { deletePiecesCore } from "@/lib/excluir";
@@ -243,8 +245,10 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
   const slug = slugify(String(form.get("slug") ?? "") || name);
   if (!slug) return { error: "Nome precisa ter letras ou números." };
   const { count } = await supabase.from("spaces").select("id", { count: "exact", head: true });
-  const { error } = await supabase.from("spaces").insert({ ...row, slug, position: count ?? 0 });
+  const { data: novo, error } = await supabase.from("spaces").insert({ ...row, slug, position: count ?? 0 }).select("id").single();
   if (error) return { error: error.code === "23505" ? `Já existe um espaço com o endereço "${slug}".` : error.message };
+  // o espaço novo vira o ativo: o onboarding e o que vier depois já caem nele
+  (await cookies()).set(ESPACO_COOKIE, novo.id, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 60 * 60 * 24 * 365 });
   // onboarding: criar → Marca → Integrações → Pronto para produzir
   redirect(`/espacos/${slug}?aba=marca`);
 }

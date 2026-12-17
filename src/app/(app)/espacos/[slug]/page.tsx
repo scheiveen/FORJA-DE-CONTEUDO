@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { IntegracaoCard } from "@/components/integracao-card";
+import { LogoEspaco } from "@/components/logo-espaco";
 import { MarcaForm } from "@/components/marca-form";
 import { SpaceForm } from "@/components/space-form";
 import { Badge, btnPrimary, ListSkeleton, PageHeader } from "@/components/ui";
+import { espacos } from "@/lib/espaco-ativo";
 import { espacosComStatus } from "@/lib/espaco-view";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,7 +33,7 @@ async function Espaco({ params, searchParams }: Props) {
   const db = await createClient();
   const { data: space } = await db.from("spaces").select("*").eq("slug", slug).maybeSingle();
   if (!space) notFound();
-  const [v] = await espacosComStatus(db, [space]);
+  const [[v], { logo }] = await Promise.all([espacosComStatus(db, [space]), espacos()]);
   const aba = ABAS.some((a) => a.id === abaRaw) ? abaRaw! : "geral";
   const feito: Record<string, boolean> = {
     geral: true,
@@ -64,7 +66,8 @@ async function Espaco({ params, searchParams }: Props) {
         </nav>
 
         {aba === "geral" && (
-          <div className="glass p-4">
+          <div className="glass space-y-5 p-4">
+            <LogoEspaco spaceId={space.id} slug={space.slug} name={space.name} logo={logo(space.id)} />
             <SpaceForm
               initial={{
                 id: space.id,

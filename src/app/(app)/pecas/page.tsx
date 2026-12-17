@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { FiltroSelect } from "@/components/filtro-select";
 import { Badge, Codigo, ListSkeleton, Chip, Empty, PageHeader, StageChip, btnHeader, tableCls, tdCls, thCls } from "@/components/ui";
 import { urgentLabel } from "@/lib/avisos";
-import { getSpaces } from "@/lib/data";
 import { FORMAT_LABEL, FORMATS_UI, STAGE_PUBLISHED, STAGE_SCHEDULED, STAGE_WAITING } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { dayLabel, hourLabel } from "@/lib/time";
 import type { Format } from "@/lib/zernio";
 
@@ -44,9 +44,10 @@ async function Lista({ searchParams }: { searchParams: SP }) {
   const busca = limpa(str("busca"));
   const tab = STATUS_TABS.find((t) => t.value === str("status")) ?? STATUS_TABS[0];
   const db = await createClient();
-  const spaces = await getSpaces(db);
+  const sid = await ativoId();
+  const spaces = await spacesAtivos();
   const selected = spaces.find((s) => s.slug === espaco) ?? null;
-  let q = db.from("pieces").select("id, codigo, title, space_id, stage, format, mode, platforms, scheduled_at, approved_at, published_at, zernio_post_ids").order("scheduled_at", { ascending: false, nullsFirst: true }).limit(300);
+  let q = db.from("pieces").select("id, codigo, title, space_id, stage, format, mode, platforms, scheduled_at, approved_at, published_at, zernio_post_ids").eq("space_id", sid).order("scheduled_at", { ascending: false, nullsFirst: true }).limit(300);
   if (selected) q = q.eq("space_id", selected.id);
   if (formato) q = q.eq("format", formato);
   if (busca) q = q.or(`title.ilike.*${busca}*,codigo.ilike.*${busca}*`);

@@ -20,6 +20,8 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 
 Layout por tamanho: celular (< 768px) uma coluna e menu inferior; tablet (768–1023px) menu inferior e 2 colunas onde cabe (Fila, Peça, Ajustes); desktop (≥ 1024px) barra lateral fixa com o espaço ativo no topo e conteúdo até 1200px. Vídeo e carrossel nunca passam de 70vh e mantêm 9:16 ou 4:5. Resultados vira tabela no desktop. Sem scroll horizontal em nenhum tamanho (`overflow-x: clip`).
 
+**Espaço ativo (multi-cliente):** um seletor único com a logo e o nome do cliente fica abaixo da logo da FORJA (desktop) ou no topo da tela (celular). Tudo mostra e cria só no espaço ativo (cookie `forja_espaco`): Hoje, Fila, Semana, Pedidos, Peças, Ajustes, Radar, Hermes, Resultados, Alertas, contadores e notificações. Os formulários (+ Pedido, Novo pedido, peça, chat) não têm mais seletor de espaço. Criar um espaço já o deixa ativo. Logo do espaço em Espaços → espaço → Geral (PNG, JPG ou WebP até 1 MB, no bucket privado).
+
 Menu inferior no celular: **Hoje, Pedidos, Radar, Hermes** e **Mais** (Fila, Semana, Ajustes, Peças, Resultados, Alertas, Espaços). Botão flutuante **+ Pedido** em todas as telas (menos no chat e no formulário completo): o que quer (com ditado), link ou anexo e horário opcionais; vira pedido do tipo Outro no primeiro espaço (ou no escolhido).
 
 No topo das telas (menos na Hoje, que já mostra isso no corpo): **X aguardando aprovação hoje** (etapa Aguardando aprovação com data de hoje) e **Y ajustes pendentes**. Peça não aprovada com horário em menos de 2h (ou que já passou) ganha selo vermelho ⏰ na Fila, na Peça, na Semana e em Peças.

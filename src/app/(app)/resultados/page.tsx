@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import { FiltroSelect } from "@/components/filtro-select";
 import { ResultsView, type ResultRow } from "@/components/results-view";
 import { ListSkeleton, Chip, PageHeader } from "@/components/ui";
-import { getSpaces, makeSigner } from "@/lib/data";
+import { makeSigner } from "@/lib/data";
 import { isStorageRef, parseMedia, storagePath } from "@/lib/media";
 import { latestReadings, leituraLabel, parseOrigem, parsePeriod, PERIODS, summarize, videoKeysOf } from "@/lib/resultados";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -26,14 +27,15 @@ async function Resultados({ searchParams }: { searchParams: SP }) {
   const espaco = typeof sp.espaco === "string" ? sp.espaco : null;
   const origem = parseOrigem(sp.origem);
   const db = await createClient();
-  const spaces = await getSpaces(db);
+  const sid = await ativoId();
+  const spaces = await spacesAtivos();
   const selected = spaces.find((s) => s.slug === espaco) ?? null;
   const now = new Date();
   const since = new Date(now.getTime() - days * 24 * 3600e3).toISOString();
 
   let q = db
     .from("pieces")
-    .select("id, codigo, title, space_id, format, mode, origem, caption, capa_rede, cover_url, media, published_at, scheduled_at, platform_urls, piece_metrics(*)")
+    .select("id, codigo, title, space_id, format, mode, origem, caption, capa_rede, cover_url, media, published_at, scheduled_at, platform_urls, piece_metrics(*)").eq("space_id", sid)
     .or(`published_at.gte."${since}",and(published_at.is.null,stage.eq.Publicado,scheduled_at.gte."${since}")`)
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(500);

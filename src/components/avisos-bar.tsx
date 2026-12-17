@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ERICK_ADJUST, STAGE_WAITING } from "@/lib/pieces";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId } from "@/lib/espaco-ativo";
 
 function Counters({ waiting, adjustments }: { waiting: number | null; adjustments: number | null }) {
   const n = (v: number | null) => (v === null ? "…" : v);
@@ -64,10 +65,11 @@ export function AvisosBarSkeleton() {
 /** Topo do app: peças aguardando aprovação e ajustes pedidos não resolvidos. No desktop, também busca e Novo pedido. */
 export async function AvisosBar() {
   const db = await createClient();
+  const sid = await ativoId();
   const [w, a] = await Promise.all([
-    db.from("pieces").select("id", { count: "exact", head: true }).eq("stage", STAGE_WAITING),
+    db.from("pieces").select("id", { count: "exact", head: true }).eq("space_id", sid).eq("stage", STAGE_WAITING),
     // ajustes do revisor o Hermes resolve sozinho: não contam como pendência do Erick
-    db.from("pieces").select("id", { count: "exact", head: true }).not("adjustment_requested_at", "is", null).or(ERICK_ADJUST),
+    db.from("pieces").select("id", { count: "exact", head: true }).eq("space_id", sid).not("adjustment_requested_at", "is", null).or(ERICK_ADJUST),
   ]);
   return <Bar waiting={w.count ?? 0} adjustments={a.count ?? 0} />;
 }

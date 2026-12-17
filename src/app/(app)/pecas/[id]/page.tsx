@@ -7,13 +7,14 @@ import { QueueCard } from "@/components/queue-card";
 import { ReviewBody } from "@/components/review-panel";
 import { Tabs } from "@/components/tabs";
 import { PageHeader, PieceSkeleton } from "@/components/ui";
-import { getSpaces, resolvePlanos, toViews } from "@/lib/data";
+import { resolvePlanos, toViews } from "@/lib/data";
 import { planoStatus, readPlano } from "@/lib/plano";
 import { parseMedia } from "@/lib/media";
 import { zernioIds } from "@/lib/pieces";
 import { toQueueItem } from "@/lib/queue";
 import { allReviews, pieceVersions } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase/server";
+import { espacos } from "@/lib/espaco-ativo";
 import { dayLabel, hourLabel, toLocalNaive } from "@/lib/time";
 
 // Aprovar copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
@@ -59,7 +60,7 @@ async function Peca({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = await createClient();
   const [spaces, { data: piece }, { data: events }] = await Promise.all([
-    getSpaces(db),
+    espacos().then((e) => e.todos),
     db.from("pieces").select("*").eq("id", id).maybeSingle(),
     db.from("piece_events").select("*").eq("piece_id", id).order("created_at", { ascending: false }).limit(100),
   ]);

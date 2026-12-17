@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { QueueCard } from "@/components/queue-card";
 import { cardGrid, CardSkeleton, Chip, Empty, PageHeader } from "@/components/ui";
-import { getSpaces, toViews } from "@/lib/data";
+import { toViews } from "@/lib/data";
 import { toQueueItem } from "@/lib/queue";
 import { latestReviews, latestVersions } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { DAY_FILTERS, dayLabel, dayRange, parseDayFilter } from "@/lib/time";
 
 // Aprovar copia a mídia do Storage para o Zernio (vídeo de até ~60 MB): limite do plano Hobby da Vercel.
@@ -29,12 +30,14 @@ async function Fila({ searchParams }: { searchParams: SP }) {
   const espaco = typeof sp.espaco === "string" ? sp.espaco : null;
 
   const db = await createClient();
-  const spaces = await getSpaces(db);
+
+  const sid = await ativoId();
+  const spaces = await spacesAtivos();
   const selected = spaces.find((s) => s.slug === espaco) ?? null;
   const tz = selected?.timezone ?? spaces[0]?.timezone ?? "America/Sao_Paulo";
   const { from, to } = dayRange(dia, tz);
 
-  let q = db.from("pieces").select("*").gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()).order("scheduled_at");
+  let q = db.from("pieces").select("*").eq("space_id", sid).gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()).order("scheduled_at");
   if (selected) q = q.eq("space_id", selected.id);
   const { data: pieces, error } = await q;
   if (error) throw new Error(error.message);
@@ -65,15 +68,6 @@ async function Fila({ searchParams }: { searchParams: SP }) {
         {DAY_FILTERS.map((d) => (
           <Chip key={d.value} href={href({ dia: d.value })} on={dia === d.value}>
             {d.label}
-          </Chip>
-        ))}
-        <span className="mx-1 w-px shrink-0 bg-stone-800" />
-        <Chip href={href({ espaco: null })} on={!selected}>
-          Todos
-        </Chip>
-        {spaces.map((s) => (
-          <Chip key={s.id} href={href({ espaco: s.slug })} on={selected?.id === s.id}>
-            {s.name}
           </Chip>
         ))}
       </div>

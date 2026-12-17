@@ -125,3 +125,14 @@ export async function buscarContasZernio(spaceId: string, chaveDigitada: string)
   const r = await listarContasZernio(key);
   return r.ok ? r : { ok: false, message: r.error };
 }
+
+/** Logo do espaço: o navegador sobe o arquivo no Storage (sessão) e aqui só grava a referência. null = remover. */
+export async function salvarLogo(spaceId: string, ref: string | null): Promise<Resultado> {
+  const { db } = await sessao();
+  if (!UUID.test(spaceId)) return { ok: false, message: "Espaço inválido." };
+  if (ref !== null && !/^storage:\/\/[\w./-]+\.(png|jpe?g|webp)$/i.test(ref)) return { ok: false, message: "Use PNG, JPG ou WebP." };
+  const { error } = await db.from("spaces").update({ logo_url: ref }).eq("id", spaceId);
+  if (error) return { ok: false, message: error.message };
+  refresh();
+  return { ok: true, message: ref ? "Logo salva." : "Logo removida." };
+}

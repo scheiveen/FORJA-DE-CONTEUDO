@@ -12,7 +12,7 @@ export type RequestInitial = { ideia_id: string; space_id: string; tipo: string;
 
 export function RequestForm({ spaces, initial }: { spaces: SpaceLite[]; initial?: RequestInitial }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createRequest, null);
-  const [spaceId, setSpaceId] = useState(initial?.space_id ?? spaces[0]?.id ?? "");
+  const spaceId = spaces[0]?.id ?? initial?.space_id ?? "";
   const [anexos, setAnexos] = useState<string[]>([]);
   const [uploading, setUploading] = useState<string | null>(null);
   const space = spaces.find((s) => s.id === spaceId) ?? spaces[0];
@@ -45,18 +45,7 @@ export function RequestForm({ spaces, initial }: { spaces: SpaceLite[]; initial?
             ))}
           </select>
         </div>
-        <div className="min-w-0">
-          <label className={labelCls} htmlFor="space_id">
-            Espaço
-          </label>
-          <select id="space_id" name="space_id" value={spaceId} onChange={(e) => setSpaceId(e.target.value)} className={inputCls}>
-            {spaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <input type="hidden" name="space_id" value={spaceId} />
       </div>
       <div>
         <label className={labelCls} htmlFor="titulo">

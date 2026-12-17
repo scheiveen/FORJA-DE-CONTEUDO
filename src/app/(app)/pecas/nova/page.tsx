@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { PieceForm } from "@/components/piece-form";
 import { ListSkeleton, Empty, PageHeader } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
-import { createClient } from "@/lib/supabase/server";
+import { spacesAtivos } from "@/lib/espaco-ativo";
 
 export default function NovaPecaPage() {
   return (
@@ -16,8 +15,7 @@ export default function NovaPecaPage() {
 }
 
 async function Nova() {
-  const db = await createClient();
-  const spaces = await getSpaces(db);
+  const spaces = await spacesAtivos();
   if (!spaces.length) return <Empty>Crie um espaço primeiro.</Empty>;
   const s = spaces[0];
   return (

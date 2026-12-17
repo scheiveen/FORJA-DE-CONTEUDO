@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { ChatComposer, ChatThread, type ChatMsg } from "@/components/chat";
 import { PageHeader } from "@/components/ui";
 import { esperandoHermes } from "@/lib/chat";
-import { getSpaces, makeSigner } from "@/lib/data";
+import { makeSigner } from "@/lib/data";
 import { storagePath } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 
 type SP = Promise<{ peca?: string; pedido?: string }>;
 const isId = (v: string | undefined): v is string => !!v && /^[0-9a-f-]{36}$/i.test(v);
@@ -23,15 +24,16 @@ export default function HermesPage({ searchParams }: { searchParams: SP }) {
 async function Chat({ searchParams }: { searchParams: SP }) {
   const { peca, pedido } = await searchParams;
   const db = await createClient();
-  const [{ data: rows }, spaces] = await Promise.all([db.from("chat_messages").select("*").order("created_at", { ascending: false }).limit(200), getSpaces(db)]);
+  const sid = await ativoId();
+  const [{ data: rows }, spaces] = await Promise.all([db.from("chat_messages").select("*").eq("workspace_id", sid).order("created_at", { ascending: false }).limit(200), spacesAtivos()]);
   const msgs = (rows ?? []).reverse();
 
   // títulos dos chips: os das mensagens e o do contexto aberto (?peca= / ?pedido=)
   const pieceIds = [...new Set([...msgs.map((m) => m.piece_id), isId(peca) ? peca : null].filter((v): v is string => !!v))];
   const requestIds = [...new Set([...msgs.map((m) => m.request_id), isId(pedido) ? pedido : null].filter((v): v is string => !!v))];
   const [{ data: pieces }, { data: requests }, sign] = await Promise.all([
-    pieceIds.length ? db.from("pieces").select("id, codigo, title, space_id").in("id", pieceIds) : Promise.resolve({ data: [] }),
-    requestIds.length ? db.from("requests").select("id, titulo, workspace_id").in("id", requestIds) : Promise.resolve({ data: [] }),
+    pieceIds.length ? db.from("pieces").select("id, codigo, title, space_id").eq("space_id", sid).in("id", pieceIds) : Promise.resolve({ data: [] }),
+    requestIds.length ? db.from("requests").select("id, titulo, workspace_id").eq("workspace_id", sid).in("id", requestIds) : Promise.resolve({ data: [] }),
     makeSigner(
       db,
       msgs.flatMap((m) => m.anexos),

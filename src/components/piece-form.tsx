@@ -24,7 +24,7 @@ export type PieceFormValues = {
 
 export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial: PieceFormValues }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePiece, null);
-  const [spaceId, setSpaceId] = useState(initial.space_id);
+  const spaceId = initial.space_id;
   const [media, setMedia] = useState(initial.media);
   const [cover, setCover] = useState(initial.cover_url);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -50,18 +50,7 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
   return (
     <form action={action} className="@container space-y-4">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
-      <div>
-        <label className={labelCls} htmlFor="space_id">
-          Espaço
-        </label>
-        <select id="space_id" name="space_id" value={spaceId} onChange={(e) => setSpaceId(e.target.value)} className={inputCls}>
-          {spaces.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <input type="hidden" name="space_id" value={spaceId} />
       <div>
         <label className={labelCls} htmlFor="title">
           Título

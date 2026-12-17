@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { WeekView } from "@/components/week-view";
 import { Chip, PageHeader } from "@/components/ui";
 import { urgentLabel } from "@/lib/avisos";
-import { getSpaces } from "@/lib/data";
 import { weekRange, weekStart, type WeekPiece } from "@/lib/semana";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { addDays } from "@/lib/time";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -43,7 +43,8 @@ function WeekSkeleton() {
 async function Semana({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const db = await createClient();
-  const spaces = await getSpaces(db);
+  const sid = await ativoId();
+  const spaces = await spacesAtivos();
   const tz = spaces[0]?.timezone ?? "America/Sao_Paulo";
   const now = new Date();
   const start = weekStart(sp.de, tz, now);
@@ -51,7 +52,7 @@ async function Semana({ searchParams }: { searchParams: SP }) {
 
   const { data, error } = await db
     .from("pieces")
-    .select("id, codigo, title, stage, format, mode, platforms, scheduled_at, space_id, adjustment_requested_at, adjustment_source, approved_at, published_at, zernio_post_ids")
+    .select("id, codigo, title, stage, format, mode, platforms, scheduled_at, space_id, adjustment_requested_at, adjustment_source, approved_at, published_at, zernio_post_ids").eq("space_id", sid)
     .gte("scheduled_at", from.toISOString())
     .lt("scheduled_at", to.toISOString())
     .order("scheduled_at");

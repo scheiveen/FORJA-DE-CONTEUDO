@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Chip, Empty, ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
 import { isRadarTipo, RADAR_TIPO_LABEL, RADAR_TIPOS, type RadarTipo } from "@/lib/radar";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { dayLabel } from "@/lib/time";
 
 export default function RadarPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
@@ -23,9 +23,10 @@ async function Relatorios({ searchParams }: { searchParams: Promise<{ tipo?: str
   const { tipo: raw } = await searchParams;
   const tipo: RadarTipo | null = isRadarTipo(raw) ? raw : null;
   const db = await createClient();
-  let q = db.from("radar_reports").select("id, tipo, titulo, periodo_inicio, periodo_fim, created_at, workspace_id, ideias:radar_ideas(status, recomendada)").order("created_at", { ascending: false }).limit(100);
+  const sid = await ativoId();
+  let q = db.from("radar_reports").select("id, tipo, titulo, periodo_inicio, periodo_fim, created_at, workspace_id, ideias:radar_ideas(status, recomendada)").eq("workspace_id", sid).order("created_at", { ascending: false }).limit(100);
   if (tipo) q = q.eq("tipo", tipo);
-  const [spaces, { data, error }] = await Promise.all([getSpaces(db), q]);
+  const [spaces, { data, error }] = await Promise.all([spacesAtivos(), q]);
   if (error) throw new Error(error.message);
   const bySpace = new Map(spaces.map((s) => [s.id, s]));
 

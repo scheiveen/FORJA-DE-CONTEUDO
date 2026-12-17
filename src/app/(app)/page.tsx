@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { openAlerts } from "@/components/alertas";
 import { HojeView, type EmProducao } from "@/components/hoje-view";
 import { ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces, resolvePlanos, toViews, zernioProntos } from "@/lib/data";
+import { resolvePlanos, toViews, zernioProntos } from "@/lib/data";
 import { readPlano } from "@/lib/plano";
 import { notasCopyExec, passoDe } from "@/lib/hoje";
 import {
@@ -16,6 +16,7 @@ import { toQueueItem } from "@/lib/queue";
 import { latestReviews } from "@/lib/reviews";
 import { STAGE_REVIEW } from "@/lib/revisor";
 import { createClient } from "@/lib/supabase/server";
+import { ativoId, spacesAtivos } from "@/lib/espaco-ativo";
 import { dayLabel, dayRange, hourLabel, toLocalNaive } from "@/lib/time";
 import type { Format } from "@/lib/zernio";
 
@@ -51,7 +52,8 @@ function latestBy<T>(rows: T[] | null, key: (r: T) => string) {
 
 async function Hoje() {
   const db = await createClient();
-  const spaces = await getSpaces(db);
+  const sid = await ativoId();
+  const spaces = await spacesAtivos();
   const tz = spaces[0]?.timezone ?? "America/Sao_Paulo";
   const hoje = dayRange("hoje", tz);
   const amanha = dayRange("amanha", tz);
@@ -69,39 +71,39 @@ async function Hoje() {
   ] = await Promise.all([
     db
       .from("pieces")
-      .select("*")
+      .select("*").eq("space_id", sid)
       .eq("stage", STAGE_WAITING)
       .order("scheduled_at", { nullsFirst: false })
       .limit(30),
     db
       .from("pieces")
-      .select("*")
+      .select("*").eq("space_id", sid)
       .in("stage", ["Produção", STAGE_REVIEW])
       .order("scheduled_at", { nullsFirst: false })
       .limit(30),
     db
       .from("pieces")
-      .select("id, codigo, title, platforms, scheduled_at, space_id")
+      .select("id, codigo, title, platforms, scheduled_at, space_id").eq("space_id", sid)
       .eq("stage", STAGE_SCHEDULED)
       .gte("scheduled_at", hoje.from.toISOString())
       .lt("scheduled_at", amanha.to.toISOString())
       .order("scheduled_at"),
     db
       .from("requests")
-      .select("id, titulo")
+      .select("id, titulo").eq("workspace_id", sid)
       .eq("status", "aguardando_erick")
       .order("updated_at", { ascending: false })
       .limit(20),
     db
       .from("requests")
-      .select("id, titulo, piece_ids, workspace_id")
+      .select("id, titulo, piece_ids, workspace_id").eq("workspace_id", sid)
       .eq("status", "em_producao")
       .order("updated_at", { ascending: false })
       .limit(20),
     // aprovadas que ainda não foram para o Zernio: sem horário primeiro
     db
       .from("pieces")
-      .select("id, codigo, title, format, scheduled_at, space_id")
+      .select("id, codigo, title, format, scheduled_at, space_id").eq("space_id", sid)
       .eq("stage", STAGE_APPROVED)
       .order("scheduled_at", { nullsFirst: true })
       .order("approved_at")
@@ -109,7 +111,7 @@ async function Hoje() {
     // roteiros com plano esperando o Erick (os que voltaram com "Mudar" ficam com o Hermes)
     db
       .from("pieces")
-      .select("id, codigo, title, plano")
+      .select("id, codigo, title, plano").eq("space_id", sid)
       .eq("stage", STAGE_SCRIPT)
       .not("plano", "is", null)
       .is("adjustment_requested_at", null)
@@ -154,7 +156,7 @@ async function Hoje() {
       .limit(200),
     db
       .from("pieces")
-      .select("id, stage")
+      .select("id, stage").eq("space_id", sid)
       .in(
         "id",
         reqProd.flatMap((r) => r.piece_ids),

@@ -97,7 +97,7 @@ export function ChatComposer({ contexto: inicial, spaces, spaceId }: { contexto:
   const [contexto, setContexto] = useState(inicial);
   const [texto, setTexto] = useState("");
   const [anexos, setAnexos] = useState<string[]>([]);
-  const [space, setSpace] = useState(spaceId ?? spaces[0]?.id ?? "");
+  const space = spaceId ?? spaces[0]?.id ?? "";
   const [status, setStatus] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const slug = spaces.find((s) => s.id === (contexto ? (spaceId ?? space) : space))?.slug ?? spaces[0]?.slug ?? "chat";
@@ -128,20 +128,7 @@ export function ChatComposer({ contexto: inicial, spaces, spaceId }: { contexto:
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {contexto ? (
               <ContextChip c={contexto} onRemove={() => setContexto(null)} />
-            ) : (
-              <>
-                <label htmlFor="chat-space" className="text-xs text-stone-400">
-                  Espaço
-                </label>
-                <select id="chat-space" value={space} onChange={(e) => setSpace(e.target.value)} className="min-h-9 rounded-full border border-stone-700 bg-stone-900 px-3 text-xs">
-                  {spaces.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
+            ) : null}
           </div>
         )}
         {anexos.length > 0 && (

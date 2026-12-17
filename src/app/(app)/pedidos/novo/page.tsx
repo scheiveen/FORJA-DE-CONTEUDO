@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { RequestForm, type RequestInitial } from "@/components/request-form";
 import { Empty, ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces } from "@/lib/data";
 import { briefingFromIdeia, pedidoFromDestaque, pedidoFromRelatorio, tipoFromFormato, type Destaque } from "@/lib/radar";
 import { createClient } from "@/lib/supabase/server";
+import { spacesAtivos } from "@/lib/espaco-ativo";
 
 export default function NovoPedidoPage({ searchParams }: { searchParams: Promise<{ ideia?: string; radar?: string; destaque?: string }> }) {
   return (
@@ -21,7 +21,7 @@ async function Novo({ searchParams }: { searchParams: Promise<{ ideia?: string; 
   const uuid = (v?: string) => !!v && /^[0-9a-f-]{36}$/i.test(v);
   const db = await createClient();
   const [spaces, { data: i }, { data: r }] = await Promise.all([
-    getSpaces(db),
+    spacesAtivos(),
     // ?ideia=<id>: pedido a partir de qualquer ideia do Radar (nova, descartada ou que já virou pedido)
     uuid(ideia) ? db.from("radar_ideas").select("*").eq("id", ideia!).maybeSingle() : Promise.resolve({ data: null }),
     // ?radar=<relatório>[&destaque=<n>]: o relatório inteiro ou um destaque dele
