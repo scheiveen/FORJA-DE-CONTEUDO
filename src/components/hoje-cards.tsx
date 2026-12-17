@@ -134,6 +134,7 @@ export function AprovarCard({
         scheduled={item.scheduled}
         approved={item.approved}
         when={item.when}
+        semZernio={item.semZernio}
       />
 
       <dialog
@@ -184,6 +185,7 @@ export function AprovarCard({
               scheduled={item.scheduled}
               approved={item.approved}
               when={item.when}
+              semZernio={item.semZernio}
             />
           </div>
         </div>
@@ -199,6 +201,7 @@ export type Aprovada = {
   formatLabel: string;
   hour: string;
   when: string;
+  semZernio?: string | null;
 };
 
 /** Peça já aprovada, sem post no Zernio: escolher o horário e Agendar (ou Postar agora). */
@@ -229,6 +232,7 @@ export function AprovadaCard({ item }: { item: Aprovada }) {
         scheduled={false}
         approved
         when={item.when}
+        semZernio={item.semZernio}
       />
     </article>
   );

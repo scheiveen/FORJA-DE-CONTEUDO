@@ -6,19 +6,23 @@ import { deleteZernioPost } from "./zernio";
 
 type DB = SupabaseClient<Database>;
 export type DeleteResult = { deleted: string[]; errors: string[] };
+/** Chave do Zernio do espaço da peça (integracoes-server.zernioKeys). */
+export type KeyFor = (space: { id: string; usa_chave_env?: boolean | null }) => Promise<string | undefined>;
 
-export async function deletePiecesCore(db: DB, pieceIds: string[], apiKey: string | undefined, cancel = deleteZernioPost): Promise<DeleteResult> {
+export async function deletePiecesCore(db: DB, pieceIds: string[], keyFor: KeyFor, cancel = deleteZernioPost): Promise<DeleteResult> {
   const out: DeleteResult = { deleted: [], errors: [] };
   if (!pieceIds.length) return out;
-  const { data: pieces, error } = await db.from("pieces").select("id, codigo, published_at, zernio_post_ids").in("id", pieceIds);
+  const { data: pieces, error } = await db.from("pieces").select("id, codigo, space_id, published_at, zernio_post_ids, space:spaces(*)").in("id", pieceIds);
   if (error) return { deleted: [], errors: [error.message] };
 
   for (const p of pieces) {
     // agendada e ainda não publicada: cancela no Zernio para não sair depois de apagada
     const ids = p.published_at ? {} : zernioIds(p.zernio_post_ids);
     if (Object.keys(ids).length) {
+      const space = (p.space as unknown as { id: string; usa_chave_env?: boolean } | null) ?? { id: p.space_id };
+      const apiKey = await keyFor(space);
       if (!apiKey) {
-        out.errors.push(`${p.codigo}: está agendada no Zernio e falta a ZERNIO_API_KEY para cancelar`);
+        out.errors.push(`${p.codigo}: está agendada no Zernio e o espaço está sem o Zernio conectado para cancelar`);
         continue;
       }
       const fails: string[] = [];

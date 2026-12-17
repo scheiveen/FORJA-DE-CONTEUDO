@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { approvePieceCore, schedulePieceCore, syncScheduledCore, type ApproveResult } from "@/lib/approve";
 import { addEvent } from "@/lib/data";
 import { deletePiecesCore } from "@/lib/excluir";
+import { zernioKeyFor, zernioKeyForPiece, zernioKeys } from "@/lib/integracoes-server";
 import { mediaFromLines, normalizePieceInput, pickStage, slugify, STAGE_ADJUST, STAGE_SCRIPT, stagesFromText, zernioIds } from "@/lib/pieces";
 import { readPlano } from "@/lib/plano";
 import { sendBackToReview } from "@/lib/review-flow";
@@ -24,7 +25,7 @@ async function db() {
 export async function approvePiece(pieceId: string): Promise<ApproveResult> {
   const supabase = await db();
   try {
-    const r = await approvePieceCore(supabase, pieceId, process.env.ZERNIO_API_KEY?.trim() || undefined);
+    const r = await approvePieceCore(supabase, pieceId, await zernioKeyForPiece(supabase, pieceId));
     refresh();
     return r;
   } catch (e) {
@@ -36,7 +37,7 @@ export async function approvePiece(pieceId: string): Promise<ApproveResult> {
 export async function schedulePiece(pieceId: string, when: string | null, agora = false): Promise<ApproveResult> {
   const supabase = await db();
   try {
-    const r = await schedulePieceCore(supabase, pieceId, agora ? { agora: true } : { scheduled_at: when || undefined }, process.env.ZERNIO_API_KEY?.trim() || undefined);
+    const r = await schedulePieceCore(supabase, pieceId, agora ? { agora: true } : { scheduled_at: when || undefined }, await zernioKeyForPiece(supabase, pieceId));
     refresh();
     return { ok: r.ok, message: r.message };
   } catch (e) {
@@ -48,18 +49,19 @@ export async function requestAdjustment(pieceId: string, note: string): Promise<
   const text = note.trim();
   if (!text) return { ok: false, message: "Escreva o que precisa mudar." };
   const supabase = await db();
-  const { data: piece } = await supabase.from("pieces").select("id, stage, published_at, zernio_post_ids, space:spaces(stages)").eq("id", pieceId).maybeSingle();
+  const { data: piece } = await supabase.from("pieces").select("id, stage, published_at, zernio_post_ids, space:spaces(*)").eq("id", pieceId).maybeSingle();
   if (!piece) return { ok: false, message: "Peça não encontrada." };
   if (piece.published_at) return { ok: false, message: "A peça já foi publicada. Ajuste não tira o post do ar." };
-  const stages = (piece.space as unknown as { stages: string[] } | null)?.stages ?? [];
+  const pieceSpace = piece.space as unknown as { id: string; name: string; stages: string[]; usa_chave_env?: boolean } | null;
+  const stages = pieceSpace?.stages ?? [];
   const stage = pickStage(stages, STAGE_ADJUST);
 
   // já agendada: cancela no Zernio para a versão antiga não sair
   const ids = zernioIds(piece.zernio_post_ids);
   const warnings: string[] = [];
   if (Object.keys(ids).length) {
-    const apiKey = process.env.ZERNIO_API_KEY?.trim();
-    if (!apiKey) return { ok: false, message: "A peça já está agendada no Zernio e a ZERNIO_API_KEY não está configurada para cancelar. Nada mudou." };
+    const apiKey = pieceSpace ? await zernioKeyFor(pieceSpace) : undefined;
+    if (!apiKey) return { ok: false, message: `A peça já está agendada no Zernio e o espaço ${pieceSpace?.name ?? ""} está sem o Zernio conectado para cancelar. Nada mudou.` };
     for (const [platform, postId] of Object.entries(ids)) {
       const r = await deleteZernioPost(postId, apiKey);
       if (r.ok) {
@@ -184,7 +186,7 @@ export async function savePiece(_prev: FormState, form: FormData): Promise<FormS
     // agendada no Zernio: atualiza o post antes de gravar (se o Zernio recusar o payload, nada muda)
     let sync: Awaited<ReturnType<typeof syncScheduledCore>>;
     try {
-      sync = await syncScheduledCore(supabase, before, next, space, process.env.ZERNIO_API_KEY?.trim() || undefined);
+      sync = await syncScheduledCore(supabase, before, next, space, await zernioKeyFor(space));
     } catch (e) {
       return { error: `Erro inesperado ao atualizar no Zernio: ${(e as Error).message}. Nada foi salvo.` };
     }
@@ -226,8 +228,6 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
     name,
     timezone,
     stages: stagesFromText(String(form.get("stages") ?? "")),
-    zernio_instagram_account_id: String(form.get("ig") ?? "").trim() || null,
-    zernio_youtube_account_id: String(form.get("yt") ?? "").trim() || null,
     review_criteria: String(form.get("review_criteria") ?? "").trim() || null,
     review_enabled: form.get("review_enabled") === "on",
     require_script_approval: form.get("require_script_approval") === "on",
@@ -245,8 +245,8 @@ export async function saveSpace(_prev: FormState, form: FormData): Promise<FormS
   const { count } = await supabase.from("spaces").select("id", { count: "exact", head: true });
   const { error } = await supabase.from("spaces").insert({ ...row, slug, position: count ?? 0 });
   if (error) return { error: error.code === "23505" ? `Já existe um espaço com o endereço "${slug}".` : error.message };
-  refresh();
-  return { ok: `Espaço ${name} criado.` };
+  // onboarding: criar → Marca → Integrações → Pronto para produzir
+  redirect(`/espacos/${slug}?aba=marca`);
 }
 
 // ---------------------------------------------------------------- pedidos
@@ -322,7 +322,7 @@ export async function setRequestStatus(requestId: string, form: FormData) {
 export async function deletePiece(pieceId: string): Promise<ApproveResult> {
   if (!/^[0-9a-f-]{36}$/i.test(pieceId)) return { ok: false, message: "Peça inválida." };
   const supabase = await db();
-  const r = await deletePiecesCore(supabase, [pieceId], process.env.ZERNIO_API_KEY?.trim() || undefined);
+  const r = await deletePiecesCore(supabase, [pieceId], zernioKeys());
   refresh();
   if (r.errors.length) return { ok: false, message: r.errors.join(" · ") };
   if (!r.deleted.length) return { ok: false, message: "Essa peça já tinha sido excluída." };
@@ -339,7 +339,7 @@ export async function deleteRequest(requestId: string, comPecas = false): Promis
   const { data: req } = await supabase.from("requests").select("id, piece_ids").eq("id", requestId).maybeSingle();
   if (!req) return { ok: false, message: "Esse pedido já tinha sido excluído." };
   let erros: string[] = [];
-  if (comPecas && req.piece_ids.length) erros = (await deletePiecesCore(supabase, req.piece_ids, process.env.ZERNIO_API_KEY?.trim() || undefined)).errors;
+  if (comPecas && req.piece_ids.length) erros = (await deletePiecesCore(supabase, req.piece_ids, zernioKeys())).errors;
   await supabase.from("radar_ideas").update({ status: "nova", request_id: null }).eq("request_id", requestId).eq("status", "virou_pedido");
   const { error } = await supabase.from("requests").delete().eq("id", requestId);
   refresh();

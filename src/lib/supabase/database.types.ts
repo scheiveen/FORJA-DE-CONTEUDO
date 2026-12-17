@@ -724,6 +724,80 @@ export type Database = {
           },
         ]
       }
+      space_integrations: {
+        Row: {
+          created_at: string
+          id: string
+          last_error: string | null
+          last_tested_at: string | null
+          meta: Json
+          provider: string
+          secret_id: string
+          space_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_tested_at?: string | null
+          meta?: Json
+          provider: string
+          secret_id: string
+          space_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_tested_at?: string | null
+          meta?: Json
+          provider?: string
+          secret_id?: string
+          space_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      integration_events: {
+        Row: {
+          acao: string
+          ator: string
+          created_at: string
+          detalhe: string | null
+          id: string
+          ok: boolean
+          provider: string
+          space_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          ator: string
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          ok?: boolean
+          provider: string
+          space_id: string
+        }
+        Update: {
+          acao?: string
+          ator?: string
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          ok?: boolean
+          provider?: string
+          space_id?: string
+        }
+        Relationships: []
+      }
       spaces: {
         Row: {
           require_script_approval: boolean
@@ -740,6 +814,8 @@ export type Database = {
           timezone: string
           zernio_instagram_account_id: string | null
           zernio_youtube_account_id: string | null
+          marca: Json
+          usa_chave_env: boolean
         }
         ComputedFields: never
         Insert: {
@@ -757,6 +833,8 @@ export type Database = {
           timezone?: string
           zernio_instagram_account_id?: string | null
           zernio_youtube_account_id?: string | null
+          marca?: Json
+          usa_chave_env?: boolean
         }
         Update: {
           require_script_approval?: boolean
@@ -773,6 +851,8 @@ export type Database = {
           timezone?: string
           zernio_instagram_account_id?: string | null
           zernio_youtube_account_id?: string | null
+          marca?: Json
+          usa_chave_env?: boolean
         }
         Relationships: []
       }
@@ -781,6 +861,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      integracao_remover: { Args: { p_space: string; p_provider: string }; Returns: undefined }
+      integracao_salvar: { Args: { p_space: string; p_provider: string; p_secret: string; p_meta: Json }; Returns: undefined }
+      integracao_segredo: { Args: { p_space: string; p_provider: string }; Returns: string | null }
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       material_prefixo: { Args: { fmt: string; mat: string }; Returns: string }
       proximo_codigo: { Args: { prefixo: string }; Returns: string }

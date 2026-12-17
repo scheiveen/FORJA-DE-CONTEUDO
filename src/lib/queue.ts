@@ -32,5 +32,6 @@ export function toQueueItem(p: PieceView, now: Date): QueueItem {
     approved: p.stage === STAGE_APPROVED && !scheduled,
     done: p.stage === STAGE_SCHEDULED || p.stage === STAGE_PUBLISHED,
     urgent: urgentLabel(p, now),
+    semZernio: p.zernioOk === false ? p.space.name : null,
   };
 }

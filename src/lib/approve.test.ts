@@ -38,11 +38,11 @@ function stubZernio() {
 }
 
 describe("approvePieceCore", () => {
-  it("peça com horário e sem ZERNIO_API_KEY: erro claro, nada gravado", async () => {
+  it("peça com horário e espaço sem Zernio: erro claro, nada gravado", async () => {
     const { approvePieceCore } = await import("./approve");
     const f = fakeDb({ ...base, scheduled_at: FUTURE });
     const r = await approvePieceCore(f.db, "p1", undefined);
-    expect(r).toMatchObject({ ok: false, message: "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio." });
+    expect(r).toMatchObject({ ok: false, message: expect.stringMatching(/não tem o Zernio conectado/) });
     expect(f.writes).toEqual([]);
   });
 
@@ -132,7 +132,7 @@ describe("syncScheduledCore", () => {
 
   it("bloqueia sem chave, com plataforma trocada ou payload inválido (antes de subir arquivo)", async () => {
     const { syncScheduledCore } = await import("./approve");
-    expect(await syncScheduledCore(noDb, before, { ...before, caption: "b" }, space, undefined, NOW)).toMatchObject({ status: "block", message: expect.stringMatching(/ZERNIO_API_KEY/) });
+    expect(await syncScheduledCore(noDb, before, { ...before, caption: "b" }, space, undefined, NOW)).toMatchObject({ status: "block", message: expect.stringMatching(/sem o Zernio conectado/) });
     expect(await syncScheduledCore(noDb, before, { ...before, platforms: ["instagram", "youtube"] }, space, "k", NOW)).toMatchObject({ status: "block", message: expect.stringMatching(/plataformas/) });
     expect(await syncScheduledCore(noDb, before, { ...before, scheduled_at: "2026-12-11T10:00:00Z" }, space, "k", NOW)).toMatchObject({ status: "block", message: expect.stringMatching(/já passou/) });
   });

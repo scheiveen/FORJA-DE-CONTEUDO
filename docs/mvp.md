@@ -45,7 +45,7 @@ Roteiro de teste no celular (ou DevTools em 390px):
 | `NEXT_PUBLIC_SUPABASE_URL` | app (Vercel) | URL do projeto |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | app (Vercel) | chave pública (`sb_publishable_`) |
 | `SUPABASE_SECRET_KEY` | app (Vercel, servidor) | API do Hermes, cron, signed URLs (`sb_secret_`) |
-| `ZERNIO_API_KEY` | app (Vercel, servidor) | Aprovar (peça com horário) e Agendar → POST /posts; cancelar no Pedir ajuste; cron de métricas. Vazia hoje. |
+| `ZERNIO_API_KEY` | app (Vercel, servidor) | Chave do Zernio **dos espaços antigos** (`usa_chave_env = true`, ex.: Rush) que não cadastraram chave própria. Espaço novo usa a chave dele, cadastrada em Espaços → Integrações (Supabase Vault). |
 | `CRON_SECRET` | app (Vercel) e Hermes | protege `/api/cron/metricas` e `/api/cron/saude` (a Vercel manda `Authorization: Bearer $CRON_SECRET`) |
 | `SUPABASE_ACCESS_TOKEN` | só local | Management API (migrations, tipos). Não vai para a Vercel. |
 | `FORJA_HERMES_TOKEN` | só Hermes/local | Bearer da API do Hermes. O app não lê; valida pelo sha256 em `api_tokens`. |
@@ -299,6 +299,7 @@ curl -s -H "$H" -H "$J" -X POST $B/api/hermes/pieces/<id>/review -d '{
 - `conta_desconectada`: conta do Instagram/YouTube do espaço com `needsReconnect`, `canPost: false`, `status: "error"` ou que sumiu, em `GET /v1/accounts/health` (https://docs.zernio.com/accounts/get-all-accounts-health).
 - `post_falhou`: `GET /v1/posts?status=failed&updatedSince=<24h atrás>` (https://docs.zernio.com/posts/list-posts).
 - `post_atrasado`: `GET /v1/posts?status=scheduled&toDate=<agora>`, com horário passado há mais de 15 min e ainda não publicado.
+- `integracao_erro`: a chave do Zernio do espaço falhou (cron de saúde, métricas ou importar). Um por espaço e provedor; resolve sozinho quando a chave volta a responder. Cada chave é consultada separadamente: o erro de um cliente não apaga nem abre alertas dos outros.
 - `revisao_atrasada` (só banco, roda mesmo sem `ZERNIO_API_KEY`): peça em **Revisão**, ou em **Produção** com ajuste do revisor, a menos de 60 min do `scheduled_at` (ou com o horário passado há menos de 24h) e não publicada. `referencia` = `<piece_id>@<scheduled_at>`: um alerta por peça e horário, que não reabre depois de resolvido; se o horário mudar, vale um novo. Resolve sozinho quando a peça sai dessas etapas. Sem a chave do Zernio a resposta continua 503, mas esse alerta já foi aberto/resolvido (os números vêm junto: `{"error","opened","resolved","open","errors"}`).
 
 Não abre dois alertas iguais (índice único por espaço + tipo + referência enquanto aberto) e marca `resolvido_em` sozinho quando a condição some. Se uma consulta ao Zernio falhar, os alertas daquele tipo ficam como estão. Os alertas abertos aparecem numa faixa vermelha no topo de todas as telas; o histórico fica em **Alertas** no menu.
@@ -397,14 +398,75 @@ Traz para a FORJA o que foi publicado direto pelo Zernio, para Resultados medir 
 ```bash
 curl -s -H "Authorization: Bearer $CRON_SECRET" $B/api/cron/importar-zernio
 # {"checked":42,"created":37,"skipped":5,"errors":[],"spaces":[{"slug":"rush","checked":42,"created":37,"skipped":5}]}
-# 401 sem o segredo · 503 sem ZERNIO_API_KEY
+# 401 sem o segredo · 503 nenhum espaço com Zernio conectado (nem ZERNIO_API_KEY)
 ```
 
+- Cada espaço usa a própria chave do Zernio (ver **Vários clientes**); erro de um espaço vira alerta `integracao_erro` dele e os outros seguem.
 - Para cada espaço, busca `GET /posts?status=published&accountId=<conta do espaço>&fromDate&toDate` (100 por página, até 20 páginas) dos últimos 30 dias, nas contas de Instagram e YouTube do espaço.
 - Post cujo id já está em `zernio_post_ids` de alguma peça é pulado. Os demais viram peça em **Publicado** com `origem = 'zernio'` e `external_id = zernio:<id do post>` (por isso rodar de novo não duplica).
 - Campos: `title` = 1ª linha da legenda (até 60 caracteres); `caption`; `format` = `reel` se vídeo (`short` se o post é só do YouTube), `carrossel` se várias imagens, `post` se 1 imagem, `story` se `contentType: "story"`; `mode` = `trial` se o reel tem `platformSpecificData.trialParams`; `platforms`, `published_at` (= `scheduled_at`), `platform_urls`, `zernio_post_ids`, `media` e `cover_url` (thumbnail do Zernio; sem ela, a 1ª imagem).
 - As métricas dessas peças chegam pelo cron de métricas, como as outras. Em Resultados, o filtro **origem** separa FORJA e Zernio.
 - Migration `20261216000001_resultados_zernio.sql`: `pieces.origem` (`forja` padrão, `zernio`), formato `post` (código `PO01`), `piece_metrics.leitura` e `lido_em`, chave `(piece_id, platform, leitura)`. **Aplicar antes de subir o código**: o código novo lê essas colunas, e o antigo para de gravar métricas quando a chave muda.
+
+## 4b. Vários clientes: um espaço por cliente
+
+Cada cliente é um **espaço** com a própria marca e as próprias chaves. A IA continua sendo o Hermes (externo, `/api/hermes/*`): **não existe campo de chave de IA**.
+
+### Onboarding de um espaço novo
+
+1. **Espaços → + Novo espaço (cliente)**: nome, fuso, etapas, revisor → **Criar espaço**. Abre o espaço na aba **Marca**.
+2. **Marca**: tom de voz, público, cores (hex), fontes, palavras proibidas, temas vetados, CTA padrão, cases permitidos (`texto | link`, um por linha), @ do perfil, voz/estilo de narração e regras livres → **Salvar marca**.
+3. **Integrações**: para cada provedor, cole a chave → **Salvar e testar**.
+   - **Zernio** (obrigatório): chave + **Buscar contas** (lista as contas que a chave enxerga) e escolha o Instagram e o YouTube.
+   - **ElevenLabs**: chave + `voice_id`. **HeyGen** e **Higgsfield**: opcionais (Higgsfield não tem teste automático).
+   - Cada card mostra só `•••• últimos 4`, o status (**Conectado**, **Erro**, **Não testado**) e a hora do último teste, com **Testar conexão**, **Trocar** (pede confirmação) e **Remover** (pede confirmação; apaga a chave do Vault).
+4. **Pronto**: checklist do que falta (marca, Zernio conectado, conta escolhida, voz). Na lista de Espaços cada um aparece como **Pronto** ou **Configurar** (o link já abre a aba que falta).
+
+Sem Zernio conectado (sem chave, chave com erro no teste ou sem conta escolhida), **Aprovar** de peça com horário e **Agendar** ficam desabilitados nos cards (Hoje, Fila, Peça) com o aviso "<espaço> não tem o Zernio conectado" e o link para Espaços. Aprovar peça sem horário continua liberado (só muda a etapa, não publica).
+
+### Onde a chave fica e quem lê
+
+- Valor no **Supabase Vault** (`vault.create_secret`/`update_secret`); a tabela `space_integrations` guarda só `secret_id`, `meta` sem segredo (`final` = últimos 4, `voice_id`), `status`, `last_tested_at`, `last_error`. Uma por espaço e provedor.
+- Cadastrar, trocar e remover passam pelas funções `integracao_salvar` e `integracao_remover` (conferem `is_owner()`). O painel não consegue inserir/apagar direto nem ler o valor.
+- Ler o valor: função `integracao_segredo`, só `service_role`. No app, só `src/lib/integracoes-server.ts` (Aprovar/Agendar, editar agendada, cancelar, excluir, crons, Testar conexão, Buscar contas) e a rota do Hermes abaixo.
+- Auditoria em `integration_events`: `cadastro`, `troca`, `remocao`, `meta`, `teste` (com ok/erro) e `leitura` (Hermes), com quem (`ator` = e-mail do painel ou `api:<token>`) e quando. Nunca o valor.
+
+### Chave do Zernio por espaço
+
+Tudo que usava `ZERNIO_API_KEY` agora usa a chave do espaço da peça: Aprovar/Agendar (painel e `POST /api/hermes/pieces/:id/agendar`), Pedir ajuste (cancelar), editar peça agendada, Excluir peça/pedido, métricas, importar-zernio e saúde.
+
+- Ordem: integração `zernio` do espaço → se não houver e o espaço for antigo (`spaces.usa_chave_env = true`, todos os que existiam antes da migration), `ZERNIO_API_KEY`. Espaço novo nasce com `usa_chave_env = false`: sem chave própria, não publica (nunca usa a conta do Erick por engano).
+- Crons: percorrem todos os espaços, uma consulta por chave (espaços na mesma chave consultam uma vez). Erro de uma chave abre o alerta **`integracao_erro`** (referência = provedor) só nos espaços dela, marca a integração como **Erro** e os outros espaços seguem. Quando a chave volta a funcionar (cron ou Testar conexão), o alerta resolve sozinho.
+- Resposta 503 dos crons agora = nenhum espaço com Zernio (nem `ZERNIO_API_KEY`). `metricas` devolve `errors` por espaço e `semChave` (peças de espaço sem Zernio).
+
+### API do Hermes
+
+```bash
+# espaço completo: marca, revisor, contas, etapas e resumo das integrações (sem segredo)
+curl -s -H "Authorization: Bearer $FORJA_HERMES_TOKEN" $B/api/hermes/spaces/rush
+# {"space":{"id","slug","name","timezone","stages","zernio":{"instagram_account_id","youtube_account_id"},
+#   "revisor":{"ligado","criterios","nota_minima","rodadas"},"exige_aprovacao_roteiro",
+#   "marca":{"tom_de_voz","publico","cores":["#…"],"fontes","palavras_proibidas":[],"temas_vetados":[],"cta_padrao",
+#            "cases":[{"texto","link"}],"perfil":"@…","narracao","notas"},
+#   "integracoes":[{"provider","status","meta","last_tested_at","last_error"}]}}
+# 404 espaço não existe
+
+# integrações do espaço: status e meta, nunca o valor
+curl -s -H "Authorization: Bearer $FORJA_HERMES_TOKEN" $B/api/hermes/spaces/rush/integracoes
+# {"integracoes":[{"provider":"zernio","conectado":true,"status":"chave_do_servidor"|"conectado"|"pendente"|"erro"|"ausente",
+#   "meta":{"final":"a1b2","instagram_account_id","youtube_account_id"},"last_tested_at","last_error"}, …elevenlabs, heygen, higgsfield]}
+
+# a chave do cliente, para gerar voz/vídeo na conta dele (cada leitura é auditada)
+curl -s -H "Authorization: Bearer $FORJA_HERMES_TOKEN" $B/api/hermes/spaces/cliente-x/integracoes/elevenlabs/segredo
+# {"provider":"elevenlabs","segredo":"sk_…","meta":{"final":"…","voice_id":"…"}}   (Cache-Control: no-store)
+# 400 provedor inválido · 404 espaço não existe ou sem a integração · 429 mais de 30 leituras/min por espaço e provedor (Retry-After: 60)
+```
+
+O Hermes deve ler a chave uma vez por trabalho e guardar em memória (não em disco nem em log). A `ZERNIO_API_KEY` do servidor não sai por essa rota: para o Zernio do Rush o Hermes segue com a chave dele.
+
+### Migration `20261218000001_integracoes_marca.sql`
+
+Só adiciona: `spaces.marca` (jsonb; o Rush vem com as regras que já estavam nos critérios do revisor), `spaces.usa_chave_env` (true para os espaços que já existem), tabelas `space_integrations` e `integration_events` (RLS + `GRANT`), funções `integracao_salvar`, `integracao_remover`, `integracao_segredo` e o tipo de alerta `integracao_erro`. **Aplicar antes de subir o código.** Se o código subir antes, as telas funcionam como hoje (espaço sem a coluna conta como antigo), mas cadastrar chave e as rotas novas do Hermes falham até aplicar.
 
 ## 5. Verificado nesta entrega
 

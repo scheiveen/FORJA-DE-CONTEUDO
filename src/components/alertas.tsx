@@ -4,10 +4,10 @@ import { HideOnHome } from "./hide-on-home";
 
 export type AlertRow = { id: string; tipo: string; mensagem: string; piece_id: string | null; criado_em: string; resolvido_em: string | null; notificado: boolean; space: { name: string } | null };
 
-export const TIPO_ALERTA: Record<string, string> = { conta_desconectada: "Conta desconectada", post_falhou: "Post falhou", post_atrasado: "Post atrasado", revisao_atrasada: "Revisão atrasada" };
+export const TIPO_ALERTA: Record<string, string> = { conta_desconectada: "Conta desconectada", post_falhou: "Post falhou", post_atrasado: "Post atrasado", revisao_atrasada: "Revisão atrasada", integracao_erro: "Integração com erro" };
 
 /** Para onde o alerta leva: a peça, se houver; conta vai para Espaços. */
-export const alertHref = (a: Pick<AlertRow, "tipo" | "piece_id">) => (a.piece_id ? `/pecas/${a.piece_id}` : a.tipo === "conta_desconectada" ? "/espacos" : "/alertas");
+export const alertHref = (a: Pick<AlertRow, "tipo" | "piece_id">) => (a.piece_id ? `/pecas/${a.piece_id}` : a.tipo === "conta_desconectada" || a.tipo === "integracao_erro" ? "/espacos" : "/alertas");
 
 export function AlertStrip({ alerts }: { alerts: AlertRow[] }) {
   if (!alerts.length) return null;
@@ -32,7 +32,7 @@ export function AlertStrip({ alerts }: { alerts: AlertRow[] }) {
           )}
         </p>
         <Link href={alertHref(first)} className="flex min-h-11 shrink-0 items-center rounded-full bg-white px-4 text-sm font-bold text-[#9F1D24]">
-          {first.tipo === "conta_desconectada" ? "Reconectar" : "Ver"}
+          {first.tipo === "conta_desconectada" || first.tipo === "integracao_erro" ? "Reconectar" : "Ver"}
         </Link>
       </div>
     </div>

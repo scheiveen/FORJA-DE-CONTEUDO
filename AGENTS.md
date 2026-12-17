@@ -23,7 +23,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Toda página lê sessão/dados dentro de `<Suspense>`; `createClient()` (server) chama `connection()` antes. `new Date()` só depois disso.
 - Acesso: só a allowlist (`src/lib/allowlist.ts` + tabela `allowed_emails`, usada pela RLS). Mude os dois juntos.
 - Schema: um arquivo por mudança em `supabase/migrations/`. Tabelas novas precisam de `GRANT` explícito para `authenticated`/`service_role` (o projeto não dá grant automático).
-- Chave secreta (`SUPABASE_SECRET_KEY`) só em `/api/hermes/*`, `/api/cron/*` e signed URLs. O painel usa a sessão (RLS).
+- Chave secreta (`SUPABASE_SECRET_KEY`) só em `/api/hermes/*`, `/api/cron/*`, signed URLs e `src/lib/integracoes-server.ts` (único lugar que lê segredo do Vault, via `integracao_segredo`). O painel usa a sessão (RLS).
+- Chaves de clientes (Zernio, ElevenLabs, HeyGen, Higgsfield): só no Supabase Vault, por espaço (`space_integrations`). Nunca devolver o valor ao navegador nem gravar em log ou evento. Chave do Zernio: `zernioKeyFor`/`zernioKeys`, nunca `process.env.ZERNIO_API_KEY` direto. Não existe chave de IA: a IA é o Hermes.
 - Payload do Zernio: só em `src/lib/zernio.ts`, coberto por `zernio.test.ts`. Mudou o formato, mude o teste.
 - Antes de commitar: `npm run lint && npm test && npm run build`. Mobile-first: validar em 390px sem scroll horizontal.
 - Nunca imprimir nem commitar valores do `.env.local`.

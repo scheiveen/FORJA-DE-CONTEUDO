@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { saveSpace, type FormState } from "@/app/(app)/actions";
 import { btnPrimary, inputCls, labelCls } from "./ui";
 
-export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; ig: string; yt: string; criteria: string; minScore: number; maxRounds: number; reviewEnabled: boolean; scriptApproval: boolean };
+export type SpaceFormValues = { id?: string; name: string; timezone: string; stages: string[]; criteria: string; minScore: number; maxRounds: number; reviewEnabled: boolean; scriptApproval: boolean };
 
 export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSpace, null);
@@ -23,20 +23,6 @@ export function SpaceForm({ initial }: { initial: SpaceFormValues }) {
           Fuso horário
         </label>
         <input id={`tz-${p}`} name="timezone" defaultValue={initial.timezone} className={inputCls} placeholder="America/Sao_Paulo" />
-      </div>
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-        <div className="min-w-0">
-          <label className={labelCls} htmlFor={`ig-${p}`}>
-            Zernio IG accountId
-          </label>
-          <input id={`ig-${p}`} name="ig" defaultValue={initial.ig} className={`${inputCls} font-mono text-xs`} />
-        </div>
-        <div className="min-w-0">
-          <label className={labelCls} htmlFor={`yt-${p}`}>
-            Zernio YT accountId
-          </label>
-          <input id={`yt-${p}`} name="yt" defaultValue={initial.yt} className={`${inputCls} font-mono text-xs`} />
-        </div>
       </div>
       <div>
         <label className={labelCls} htmlFor={`stages-${p}`}>

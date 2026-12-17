@@ -34,6 +34,7 @@ export type QueueItem = {
   approved: boolean; // etapa Aprovado, sem post no Zernio: falta Agendar
   done: boolean; // etapa Agendado/Publicado
   urgent: string | null; // não aprovada e sai em menos de 2h
+  semZernio?: string | null; // nome do espaço sem Zernio conectado: Aprovar com horário e Agendar ficam desabilitados
   review?: ReviewView | null; // último parecer do revisor
   reviewerOn?: boolean; // undefined = tela não mostra o revisor
   version?: VersionInfo | null; // última versão enviada pelo Hermes
@@ -114,7 +115,7 @@ export function QueueCard({ item, reviewOpen }: { item: QueueItem; reviewOpen?: 
       {/* rodapé: no desktop os botões ficam alinhados na base de cards de alturas diferentes */}
       <div className="mt-auto">
         <div className="mt-3">
-          <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} approved={item.approved} when={item.when} />
+          <ApproveAdjust pieceId={item.id} scheduled={item.scheduled} approved={item.approved} when={item.when} semZernio={item.semZernio} />
         </div>
 
         <Link href={`/hermes?peca=${item.id}`} className="mt-1 flex min-h-11 items-center justify-center gap-2 text-sm font-medium text-accent-300">

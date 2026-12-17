@@ -9,7 +9,7 @@ Painel da máquina de conteúdo do Erick. O Hermes produz as peças (vídeo, car
 
 ## Conceitos
 
-- **Espaço** — uma marca/perfil (seed: **Rush**). Tem lista ordenada de etapas, contas do Zernio (Instagram e YouTube) e fuso horário. Datas da peça são mostradas e enviadas ao Zernio no fuso do espaço.
+- **Espaço** — um cliente: marca/perfil (seed: **Rush**). Tem lista ordenada de etapas, regras da marca, as próprias chaves (Zernio, ElevenLabs, HeyGen, Higgsfield), contas do Zernio (Instagram e YouTube) e fuso horário. Sem Zernio conectado, o espaço não publica. Datas da peça são mostradas e enviadas ao Zernio no fuso do espaço.
 - **Etapas padrão** — Pauta → Roteiro → Revisão → Produção → Aguardando aprovação → Aprovado → Agendado → Publicado. Editáveis por espaço. **Aprovado** = o Erick aprovou uma peça sem horário; falta **Agendar** (data/hora ou "Postar agora"), e só aí o post vai para o Zernio.
 - **Etapa Roteiro** — o Hermes manda o **plano** (gancho, legenda, roteiro, storyboard, referências, checklist de regras) e espera o Erick aprovar antes de renderizar. Dá para desligar por espaço (**Exigir aprovação de roteiro**).
 - **Peça** — título, formato (reel, carrossel, post, short, story), plataformas (Instagram/YouTube), feed ou teste (trial reel), data/hora prevista, legenda, título do YouTube, capa, mídias em ordem, etapa, notas, histórico e ids dos posts no Zernio.
@@ -35,7 +35,7 @@ No topo das telas (menos na Hoje, que já mostra isso no corpo): **X aguardando 
 | **Ajustes** | Ajustes pedidos e ainda não resolvidos (o mesmo que o Hermes lê em `GET /api/hermes/ajustes`). |
 | **Peças** | Lista por espaço, criar e editar peça (com upload para o Storage), histórico. **Excluir peça** em qualquer etapa (no detalhe e pela lixeira nos cards de Hoje): agendada e não publicada é cancelada no Zernio antes (se o Zernio falhar, não apaga); publicada some só da FORJA, o post fica na rede. |
 | **Resultados** | Filtro por espaço, período (7, 14, 30 dias) e origem (todas, FORJA, Zernio). Mediana de views por formato (Reel feed, Reel teste, Carrossel, Post, Short). Ranking por views (soma IG + YT) com miniatura, alcance, comentários, salvamentos, compartilhamentos, tempo médio e link do post; selo verde "N× a mediana" (2× ou mais) e vermelho "abaixo de metade da mediana"; selo da leitura (`48h` ou `7d`). **Teste × Feed** compara o mesmo vídeo quando saiu como teste e no feed. Peças publicadas sem métrica ficam em "Sem métricas ainda". |
-| **Espaços** | Editar/criar espaços (nome, fuso, contas Zernio, etapas, exigir aprovação de roteiro). Botão Sair. |
+| **Espaços** | Um espaço por cliente. Lista com **Pronto**/**Configurar**; cada espaço tem as abas **Geral** (nome, fuso, etapas, revisor, exigir aprovação de roteiro), **Marca** (tom de voz, público, cores, fontes, palavras proibidas, temas vetados, CTA, cases, @, narração; o Hermes lê), **Integrações** (Zernio com Buscar contas, ElevenLabs com voice_id, HeyGen e Higgsfield opcionais; chave no Vault, só `•••• últimos 4`; Testar conexão, Trocar, Remover) e **Pronto** (checklist). Criar espaço abre o onboarding Marca → Integrações → Pronto. Botão Sair. |
 
 ## Pedidos (entrada de trabalho)
 

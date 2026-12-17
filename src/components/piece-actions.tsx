@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { approvePiece, requestAdjustment, schedulePiece } from "@/app/(app)/actions";
 import { appendText, MicButton } from "./mic";
@@ -10,7 +11,22 @@ import { btnGhost, btnPrimary, inputCls, labelCls } from "./ui";
  * Peça sem horário: Aprovar só muda a etapa. Peça Aprovada (`approved`): Agendar abre data/hora e "Postar agora".
  * `when` = horário local da peça ("YYYY-MM-DDTHH:mm", vazio = sem horário).
  */
-export function ApproveAdjust({ pieceId, scheduled, approved = false, when = "" }: { pieceId: string; scheduled: boolean; approved?: boolean; when?: string }) {
+export function ApproveAdjust({
+  pieceId,
+  scheduled,
+  approved = false,
+  when = "",
+  semZernio = null,
+}: {
+  pieceId: string;
+  scheduled: boolean;
+  approved?: boolean;
+  when?: string;
+  /** nome do espaço sem Zernio conectado: o que publica fica desabilitado, com aviso */
+  semZernio?: string | null;
+}) {
+  // Aprovar sem horário só muda a etapa (não publica): continua liberado
+  const bloqueado = !!semZernio && !scheduled && (approved || !!when);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState(false);
@@ -90,15 +106,23 @@ export function ApproveAdjust({ pieceId, scheduled, approved = false, when = "" 
             Ajustar
           </button>
           {approved ? (
-            <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={() => setPicking(true)} disabled={pending}>
+            <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={() => setPicking(true)} disabled={pending || bloqueado}>
               Agendar
             </button>
           ) : (
-            <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={approve} disabled={pending || scheduled}>
+            <button type="button" className={`${btnPrimary} min-h-14 text-base lg:min-h-12`} onClick={approve} disabled={pending || scheduled || bloqueado}>
               {scheduled ? "Agendada ✓" : pending ? (when ? "Agendando…" : "Aprovando…") : "Aprovar"}
             </button>
           )}
         </div>
+      )}
+      {bloqueado && (
+        <p className="mt-2 break-words text-sm text-amber-300">
+          {semZernio} não tem o Zernio conectado.{" "}
+          <Link href="/espacos" className="underline underline-offset-4">
+            Conectar em Espaços → Integrações
+          </Link>
+        </p>
       )}
       {msg && (
         <p role="status" className={`mt-2 break-words text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>

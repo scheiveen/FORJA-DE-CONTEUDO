@@ -3,6 +3,7 @@ import { salvarCapaRede } from "@/lib/capa-rede";
 import { addEvent } from "@/lib/data";
 import { pickStage, STAGE_PUBLISHED, zernioIds } from "@/lib/pieces";
 import { LEITURA_MS, leituraPendente, type Leitura } from "@/lib/resultados";
+import { registrarIntegracao, zernioKeys } from "@/lib/integracoes-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays } from "@/lib/time";
 import { fetchAnalytics, matchMetrics, type Platform, type ZernioAnalyticsPost } from "@/lib/zernio";
@@ -15,9 +16,6 @@ const CAPAS_POR_RODADA = 40;
 
 export async function GET(req: Request) {
   if (!cronAuthorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const apiKey = process.env.ZERNIO_API_KEY?.trim();
-  if (!apiKey) return Response.json({ error: "ZERNIO_API_KEY não configurada" }, { status: 503 });
-
   const db = createAdminClient();
   const now = Date.now();
   const cutoff = new Date(now - LEITURA_MS["48h"]).toISOString();
@@ -25,7 +23,7 @@ export async function GET(req: Request) {
 
   const { data: pieces, error } = await db
     .from("pieces")
-    .select("id, stage, scheduled_at, published_at, platform_urls, zernio_post_ids, space:spaces(stages), piece_metrics(platform, leitura)")
+    .select("id, stage, space_id, scheduled_at, published_at, platform_urls, zernio_post_ids, space:spaces(*), piece_metrics(platform, leitura)")
     .not("scheduled_at", "is", null)
     .lte("scheduled_at", cutoff)
     .gte("scheduled_at", since)
@@ -51,7 +49,7 @@ export async function GET(req: Request) {
   // peças publicadas pelo Zernio que ainda não têm a capa da rede (as mais novas primeiro)
   const { data: semCapa, error: capaErr } = await db
     .from("pieces")
-    .select("id, scheduled_at, published_at, zernio_post_ids, space:spaces(slug)")
+    .select("id, space_id, scheduled_at, published_at, zernio_post_ids, space:spaces(*)")
     .is("capa_rede", null)
     .not("scheduled_at", "is", null)
     .lte("scheduled_at", new Date(now).toISOString())
@@ -63,17 +61,44 @@ export async function GET(req: Request) {
 
   if (!pending.length && !capas.length) return Response.json({ checked: 0, saved: 0, capas: 0 });
 
-  const platforms = [...new Set([...pending.flatMap((p) => Object.keys(p.ids)), ...capas.flatMap((p) => Object.keys(zernioIds(p.zernio_post_ids)))])] as Platform[];
-  const dates = [...pending, ...capas].map((p) => (p.published_at ?? p.scheduled_at!).slice(0, 10)).sort();
-  const fromDate = addDays(dates[0], -1);
+  // uma consulta por chave do Zernio e plataforma: cada espaço com a sua (ou ZERNIO_API_KEY, se for espaço antigo sem integração)
+  type SpaceRow = { id: string; name: string; slug: string; usa_chave_env?: boolean };
+  const spaceOf = (p: { space_id: string; space: unknown }) => (p.space as SpaceRow | null) ?? ({ id: p.space_id, name: "", slug: "" } as SpaceRow);
+  const keyFor = zernioKeys(db);
+  const groups = new Map<string, { spaces: Map<string, SpaceRow>; platforms: Set<Platform>; dates: string[] }>();
+  let semChave = 0;
+  for (const p of [...pending.map((x) => ({ ...x, pls: Object.keys(x.ids) })), ...capas.map((x) => ({ ...x, pls: Object.keys(zernioIds(x.zernio_post_ids)) }))]) {
+    const space = spaceOf(p);
+    const key = await keyFor(space);
+    if (!key) {
+      semChave++;
+      continue;
+    }
+    const g = groups.get(key) ?? { spaces: new Map<string, SpaceRow>(), platforms: new Set<Platform>(), dates: [] as string[] };
+    g.spaces.set(space.id, space);
+    for (const pl of p.pls) g.platforms.add(pl as Platform);
+    g.dates.push((p.published_at ?? p.scheduled_at!).slice(0, 10));
+    groups.set(key, g);
+  }
+  if (!groups.size) return Response.json({ error: "Nenhum espaço com Zernio conectado (nem ZERNIO_API_KEY)", checked: 0, saved: 0, semChave }, { status: 503 });
+
   const toDate = new Date(now).toISOString().slice(0, 10);
   const posts: ZernioAnalyticsPost[] = [];
-  for (const pl of platforms) {
-    try {
-      posts.push(...(await fetchAnalytics(pl, fromDate, toDate, apiKey)));
-    } catch (e) {
-      return Response.json({ error: (e as Error).message }, { status: 502 });
+  const errors: string[] = [];
+  for (const [apiKey, g] of groups) {
+    const fromDate = addDays(g.dates.sort()[0], -1);
+    let erro: string | null = null;
+    for (const pl of g.platforms) {
+      try {
+        posts.push(...(await fetchAnalytics(pl, fromDate, toDate, apiKey)));
+      } catch (e) {
+        erro = (e as Error).message;
+        break;
+      }
     }
+    // erro de uma chave não para os outros espaços: vira alerta integracao_erro dos espaços dela
+    for (const sp of g.spaces.values()) await registrarIntegracao(db, sp.id, "zernio", erro, sp.name);
+    if (erro) errors.push(`${[...g.spaces.values()].map((sp) => sp.slug).join(",")}: ${erro}`);
   }
 
   const byId = new Map(pending.map((p) => [p.id, p]));
@@ -125,5 +150,5 @@ export async function GET(req: Request) {
     if (!capaUpErr) capasSalvas++;
   }
 
-  return Response.json({ checked: pending.length, saved, leituras, capas: capasSalvas });
+  return Response.json({ checked: pending.length, saved, leituras, capas: capasSalvas, errors, ...(semChave ? { semChave } : {}) }, { status: errors.length && !posts.length ? 502 : 200 });
 }

@@ -3,6 +3,7 @@ import { addEvent, makeSigner, type DB, type Piece, type Space } from "./data";
 import { inferMediaType, parseMedia, type ResolvedMedia } from "./media";
 import { parseScheduleInput, pickStage, STAGE_APPROVED, STAGE_SCHEDULED, zernioIds } from "./pieces";
 import { buildZernioPost, buildZernioUpdates, createZernioPost, updateZernioPost, zernioChangedFields, ZernioPayloadError, type Platform } from "./zernio";
+import { SEM_ZERNIO } from "./integracoes";
 import { uploadStorageRefs, ZernioUploadError } from "./zernio-media";
 
 /** `status` = HTTP sugerido quando `ok` é false (a API do Hermes devolve; o painel ignora). */
@@ -68,7 +69,7 @@ export async function syncScheduledCore(
 
   const changed = zernioChangedFields(before, next);
   if (!changed.length) return { status: "skip" };
-  if (!apiKey) return { status: "block", message: "A peça está agendada no Zernio e a ZERNIO_API_KEY não está configurada para atualizar o post. Nada foi salvo." };
+  if (!apiKey) return { status: "block", message: `A peça está agendada no Zernio e o espaço ${space.name} está sem o Zernio conectado para atualizar o post. Nada foi salvo.` };
 
   const build = (media: ResolvedMedia[], coverUrl: string | null) => buildZernioUpdates({ piece: next, space, postIds: ids, media, coverUrl, now });
   let updates: ReturnType<typeof build>;
@@ -97,7 +98,6 @@ export async function syncScheduledCore(
   return { status: "done", ok: true, events, message: `Salvo e atualizado no Zernio (${updates.map((u) => u.platform).join(" + ")}).` };
 }
 
-const NO_KEY = "ZERNIO_API_KEY não está configurada no servidor. Nada foi enviado ao Zernio.";
 
 async function loadPiece(db: DB, pieceId: string) {
   const { data: piece, error } = await db.from("pieces").select("*, space:spaces(*)").eq("id", pieceId).maybeSingle();
@@ -122,7 +122,7 @@ export async function approvePieceCore(db: DB, pieceId: string, apiKey: string |
     await addEvent(db, piece.id, "approved", "Aprovada sem horário", { from_stage: piece.stage });
     return { ok: true, message: "Aprovada. Falta escolher o horário para agendar." };
   }
-  if (!apiKey) return { ok: false, message: NO_KEY, status: 503 };
+  if (!apiKey) return { ok: false, message: SEM_ZERNIO(space.name), status: 503 };
   return sendToZernio(db, piece, space, apiKey, {});
 }
 
@@ -143,7 +143,7 @@ export async function schedulePieceCore(
   if (piece.stage !== STAGE_APPROVED) return { ok: false, message: `Só dá para agendar peça na etapa ${STAGE_APPROVED} (esta está em ${piece.stage}).`, status: 409 };
   const parsed = parseScheduleInput(input, space.timezone, piece.scheduled_at);
   if (!parsed.ok) return { ok: false, message: parsed.error, status: 400 };
-  if (!apiKey) return { ok: false, message: NO_KEY, status: 503 };
+  if (!apiKey) return { ok: false, message: SEM_ZERNIO(space.name), status: 503 };
   return sendToZernio(db, { ...piece, scheduled_at: parsed.when }, space, apiKey, { publishNow: parsed.agora, actor });
 }
 

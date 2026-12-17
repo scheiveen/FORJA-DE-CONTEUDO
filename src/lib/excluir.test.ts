@@ -29,7 +29,7 @@ describe("excluir peças", () => {
       [{ id: "r1", piece_ids: ["a", "x"] }],
     );
     const cancel = vi.fn(async () => ({ ok: true as const }));
-    const r = await deletePiecesCore(db, ["a", "b"], "k", cancel);
+    const r = await deletePiecesCore(db, ["a", "b"], async () => "k", cancel);
     expect(r).toEqual({ deleted: ["a", "b"], errors: [] });
     expect(cancel).toHaveBeenCalledTimes(1); // a publicada não é tirada do ar
     expect(deleted).toEqual(["a", "b"]);
@@ -39,10 +39,10 @@ describe("excluir peças", () => {
   it("não apaga se não conseguir cancelar no Zernio", async () => {
     const { db, deleted } = fakeDb([{ id: "a", codigo: "RE01", published_at: null, zernio_post_ids: { instagram: "z1" } }], []);
     const cancel = vi.fn(async () => ({ ok: false as const, error: "Zernio respondeu 500" }));
-    const r = await deletePiecesCore(db, ["a"], "k", cancel);
+    const r = await deletePiecesCore(db, ["a"], async () => "k", cancel);
     expect(r.deleted).toEqual([]);
     expect(r.errors[0]).toContain("RE01");
     expect(deleted).toEqual([]);
-    expect((await deletePiecesCore(db, ["a"], undefined, cancel)).errors[0]).toContain("ZERNIO_API_KEY");
+    expect((await deletePiecesCore(db, ["a"], async () => undefined, cancel)).errors[0]).toContain("sem o Zernio conectado");
   });
 });

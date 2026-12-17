@@ -6,7 +6,7 @@ import { STAGE_REVIEW } from "./revisor";
 import { hourLabel } from "./time";
 import { ZERNIO_API } from "./zernio";
 
-export type AlertTipo = "conta_desconectada" | "post_falhou" | "post_atrasado" | "revisao_atrasada";
+export type AlertTipo = "conta_desconectada" | "post_falhou" | "post_atrasado" | "revisao_atrasada" | "integracao_erro";
 export type AlertCandidate = { workspace_id: string; tipo: AlertTipo; referencia: string; piece_id: string | null; mensagem: string };
 
 export type HealthAccount = { accountId: string; platform: string; username?: string; status: string; canPost?: boolean; needsReconnect?: boolean; issues?: string[] };

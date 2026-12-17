@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { STAGE_ADJUST, zernioIds } from "@/lib/pieces";
 import { STAGE_REVIEW } from "@/lib/revisor";
-import { computeAlerts, computeReviewLate, diffAlerts, fetchHealth, fetchPosts, REVIEW_LATE_MS, type AlertTipo } from "@/lib/saude";
+import { registrarIntegracao, zernioKeys } from "@/lib/integracoes-server";
+import { computeAlerts, computeReviewLate, diffAlerts, fetchHealth, fetchPosts, REVIEW_LATE_MS, type AlertCandidate, type AlertTipo } from "@/lib/saude";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 60;
@@ -17,20 +18,16 @@ function authorized(req: Request) {
 
 // GET /api/cron/saude — consulta o Zernio, abre alertas novos e resolve os que sumiram.
 // Vercel chama 1x/dia (vercel.json); o Hermes chama de hora em hora com o mesmo CRON_SECRET.
-// A revisão atrasada só depende do banco: roda mesmo sem ZERNIO_API_KEY (que continua respondendo 503).
+// A revisão atrasada só depende do banco: roda mesmo sem nenhum Zernio conectado (que continua respondendo 503).
+// Cada espaço usa a própria chave (integração do espaço; espaço antigo sem integração usa ZERNIO_API_KEY).
 export async function GET(req: Request) {
   if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const apiKey = process.env.ZERNIO_API_KEY?.trim();
 
   const db = createAdminClient();
   const now = new Date();
   const errors: string[] = [];
-  const safe = <T>(p: Promise<T>) => p.catch((e: Error) => (errors.push(e.message), null));
-  const [health, failed, scheduled, { data: spaces }, { data: pieces }, { data: open }, late] = await Promise.all([
-    apiKey ? safe(fetchHealth(apiKey)) : null,
-    apiKey ? safe(fetchPosts("failed", now, apiKey)) : null,
-    apiKey ? safe(fetchPosts("scheduled", now, apiKey)) : null,
-    db.from("spaces").select("id, name, timezone, zernio_instagram_account_id, zernio_youtube_account_id"),
+  const [{ data: spaces }, { data: pieces }, { data: open }, late] = await Promise.all([
+    db.from("spaces").select("*"),
     db
       .from("pieces")
       .select("id, zernio_post_ids")
@@ -66,28 +63,51 @@ export async function GET(req: Request) {
     const done = new Set((seen ?? []).map((a) => a.referencia));
     lateNew = lateAlerts.filter((a) => !done.has(a.referencia));
   }
+  const lateKeys = new Set(lateNew.map((a) => a.referencia));
+  const toOpen: AlertCandidate[] = [];
+  const toResolve: string[] = [];
+  if (!late.error) {
+    const d = diffAlerts((open ?? []).filter((a) => a.tipo === "revisao_atrasada"), lateAlerts, new Set(["revisao_atrasada"]));
+    toOpen.push(...d.toOpen.filter((a) => lateKeys.has(a.referencia)));
+    toResolve.push(...d.toResolve);
+  }
 
-  const current = [
-    ...computeAlerts({
-      spaces: (spaces ?? []).map((s) => ({ id: s.id, name: s.name, instagram: s.zernio_instagram_account_id, youtube: s.zernio_youtube_account_id })),
+  // Zernio: uma rodada por chave (espaços que dividem a chave do servidor consultam uma vez só).
+  // Falha de uma chave vira alerta integracao_erro só dos espaços dela; os outros seguem.
+  const keyFor = zernioKeys(db);
+  const groups = new Map<string, NonNullable<typeof spaces>>();
+  for (const s of spaces ?? []) {
+    if (!s.zernio_instagram_account_id && !s.zernio_youtube_account_id) continue;
+    const key = await keyFor(s);
+    if (key) groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  let algumaChaveOk = false;
+  for (const [apiKey, group] of groups) {
+    const groupErrors: string[] = [];
+    const safe = <T>(p: Promise<T>) => p.catch((e: Error) => (groupErrors.push(e.message), null));
+    const [health, failed, scheduled] = await Promise.all([safe(fetchHealth(apiKey)), safe(fetchPosts("failed", now, apiKey)), safe(fetchPosts("scheduled", now, apiKey))]);
+    const ids = new Set(group.map((s) => s.id));
+    const current = computeAlerts({
+      spaces: group.map((s) => ({ id: s.id, name: s.name, instagram: s.zernio_instagram_account_id, youtube: s.zernio_youtube_account_id })),
       health,
       failed,
       scheduled,
       pieceByPost,
       now,
-    }),
-    ...lateAlerts,
-  ];
-  const checked = new Set<AlertTipo>([
-    ...(health ? (["conta_desconectada"] as const) : []),
-    ...(failed ? (["post_falhou"] as const) : []),
-    ...(scheduled ? (["post_atrasado"] as const) : []),
-    ...(late.error ? [] : (["revisao_atrasada"] as const)),
-  ]);
-  const diff = diffAlerts(open ?? [], current, checked);
-  const lateKeys = new Set(lateNew.map((a) => a.referencia));
-  const toOpen = diff.toOpen.filter((a) => a.tipo !== "revisao_atrasada" || lateKeys.has(a.referencia));
-  const { toResolve } = diff;
+    });
+    const checked = new Set<AlertTipo>([
+      ...(health ? (["conta_desconectada"] as const) : []),
+      ...(failed ? (["post_falhou"] as const) : []),
+      ...(scheduled ? (["post_atrasado"] as const) : []),
+    ]);
+    if (checked.size) algumaChaveOk = true;
+    const d = diffAlerts((open ?? []).filter((a) => ids.has(a.workspace_id) && a.tipo !== "revisao_atrasada"), current, checked);
+    toOpen.push(...d.toOpen);
+    toResolve.push(...d.toResolve);
+    // a conta da chave é a primeira coisa que o Zernio confere: se nem health respondeu, a integração está com problema
+    for (const s of group) await registrarIntegracao(db, s.id, "zernio", health ? null : (groupErrors[0] ?? "Zernio não respondeu"), s.name);
+    errors.push(...groupErrors.map((e) => `${group.map((s) => s.slug).join(",")}: ${e}`));
+  }
 
   // um por um: o índice único parcial (alerta aberto) recusa duplicata se duas chamadas rodarem juntas (23505 = já existe)
   for (const a of toOpen) {
@@ -96,6 +116,6 @@ export async function GET(req: Request) {
   }
   if (toResolve.length) await db.from("alerts").update({ resolvido_em: now.toISOString() }).in("id", toResolve);
   const summary = { opened: toOpen.length, resolved: toResolve.length, open: (open?.length ?? 0) + toOpen.length - toResolve.length, errors };
-  if (!apiKey) return Response.json({ error: "ZERNIO_API_KEY não configurada", ...summary }, { status: 503 });
-  return Response.json(summary, { status: errors.length && !checked.size ? 502 : 200 });
+  if (!groups.size) return Response.json({ error: "Nenhum espaço com Zernio conectado (nem ZERNIO_API_KEY)", ...summary }, { status: 503 });
+  return Response.json(summary, { status: algumaChaveOk ? 200 : 502 });
 }

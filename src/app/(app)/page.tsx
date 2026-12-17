@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { openAlerts } from "@/components/alertas";
 import { HojeView, type EmProducao } from "@/components/hoje-view";
 import { ListSkeleton, PageHeader } from "@/components/ui";
-import { getSpaces, resolvePlanos, toViews } from "@/lib/data";
+import { getSpaces, resolvePlanos, toViews, zernioProntos } from "@/lib/data";
 import { readPlano } from "@/lib/plano";
 import { notasCopyExec, passoDe } from "@/lib/hoje";
 import {
@@ -164,6 +164,8 @@ async function Hoje() {
   const lastMsg = latestBy(reqMsgs.data, (m) => m.request_id);
   const linkedStage = new Map((linked.data ?? []).map((p) => [p.id, p.stage]));
   const tzOf = new Map(spaces.map((s) => [s.id, s.timezone]));
+  const zernioOk = await zernioProntos(db, spaces);
+  const nameOf = new Map(spaces.map((s) => [s.id, s.name]));
 
   const scripts = scriptQ.data ?? [];
   const planos = await resolvePlanos(
@@ -283,6 +285,7 @@ async function Hoje() {
             when: p.scheduled_at
               ? toLocalNaive(new Date(p.scheduled_at), ptz).slice(0, 16)
               : "",
+            semZernio: zernioOk.has(p.space_id) ? null : (nameOf.get(p.space_id) ?? null),
           };
         })}
         emProducao={emProducao}

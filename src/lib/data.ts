@@ -10,7 +10,8 @@ export type Piece = Database["public"]["Tables"]["pieces"]["Row"];
 export type PieceEvent = Database["public"]["Tables"]["piece_events"]["Row"];
 export type PieceMetrics = Database["public"]["Tables"]["piece_metrics"]["Row"];
 
-export type PieceView = Piece & { space: Space; resolvedMedia: ResolvedMedia[]; resolvedCover: string | null };
+/** zernioOk = o espaço da peça tem Zernio para publicar (chave e conta); false desabilita Aprovar/Agendar. */
+export type PieceView = Piece & { space: Space; resolvedMedia: ResolvedMedia[]; resolvedCover: string | null; zernioOk: boolean };
 
 export async function getSpaces(db: DB) {
   const { data, error } = await db.from("spaces").select("*").order("position").order("created_at");
@@ -33,7 +34,7 @@ export async function makeSigner(db: DB, urls: (string | null | undefined)[], ex
 export async function toViews(db: DB, pieces: Piece[], spaces: Space[]): Promise<PieceView[]> {
   const bySpace = new Map(spaces.map((s) => [s.id, s]));
   const all = pieces.flatMap((p) => [p.cover_url, ...parseMedia(p.media).map((m) => m.url)]);
-  const sign = await makeSigner(db, all);
+  const [sign, zernio] = await Promise.all([makeSigner(db, all), zernioProntos(db, spaces)]);
   return Promise.all(
     pieces
       .filter((p) => bySpace.has(p.space_id))
@@ -42,7 +43,21 @@ export async function toViews(db: DB, pieces: Piece[], spaces: Space[]): Promise
         space: bySpace.get(p.space_id)!,
         resolvedMedia: await resolveMedia(parseMedia(p.media), sign),
         resolvedCover: await resolveUrl(p.cover_url, sign),
+        zernioOk: zernio.has(p.space_id),
       })),
+  );
+}
+
+/** Espaços que conseguem publicar no Zernio: integração própria sem erro, ou chave do servidor (espaço antigo), e uma conta escolhida. */
+export async function zernioProntos(db: DB, spaces: Space[]) {
+  const { data } = await db.from("space_integrations").select("space_id, status").eq("provider", "zernio");
+  const own = new Map((data ?? []).map((r) => [r.space_id, r.status]));
+  const env = !!process.env.ZERNIO_API_KEY?.trim();
+  return new Set(
+    spaces
+      .filter((s) => s.zernio_instagram_account_id || s.zernio_youtube_account_id)
+      .filter((s) => (own.has(s.id) ? own.get(s.id) !== "erro" : s.usa_chave_env !== false && env))
+      .map((s) => s.id),
   );
 }
 
