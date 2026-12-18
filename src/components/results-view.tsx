@@ -86,6 +86,7 @@ function GradePerfil({ rows }: { rows: { piece: ResultRow; views: number | null 
         const inner = (
           <>
             <Capa thumb={piece.thumb} className="aspect-[3/4] w-full" />
+            <span className={`pointer-events-none absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${piece.mode === "trial" ? "bg-[#FFD33F] text-black" : "bg-black/60 text-white"}`}>{modoLabel(piece.mode)}</span>
             <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-6 text-xs font-semibold text-white">
               <svg viewBox="0 0 24 24" aria-hidden className="h-3.5 w-3.5 fill-current">
                 <path d="M8 5v14l11-7z" />
@@ -113,6 +114,9 @@ function GradePerfil({ rows }: { rows: { piece: ResultRow; views: number | null 
 }
 
 const h2 = "mb-3";
+
+/** trial = reel de teste (só para quem não segue); o resto vai para o feed. */
+const modoLabel = (mode: string) => (mode === "trial" ? "Teste" : "Feed");
 
 export function ResultsView({ summary, days }: { summary: ReturnType<typeof summarize<ResultRow>>; days: number }) {
   const { ranking, medians, semMetricas, pares } = summary;
@@ -273,6 +277,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                         <Badge tone="sky">{r.category ? catLabel[r.category] : (FORMAT_LABEL[p.format as Format] ?? p.format)}</Badge>
                         {r.highlight && <Badge tone="green">{fmtRatio(r.ratio!)}× a mediana</Badge>}
                         {r.low && <Badge tone="red">abaixo de metade da mediana</Badge>}
+                        <Badge tone={p.mode === "trial" ? "orange" : "stone"}>{modoLabel(p.mode)}</Badge>
                         {p.leitura && <Badge>{p.leitura}</Badge>}
                         {p.origem === "zernio" && <Badge>Zernio</Badge>}
                         <span className="text-xs text-stone-500">
@@ -349,7 +354,7 @@ export function ResultsView({ summary, days }: { summary: ReturnType<typeof summ
                                 {p.title}
                               </Link>
                             )}
-                            <span className="mt-0.5 block truncate text-[11px] text-stone-500">{[p.leitura, p.origem === "zernio" ? "Zernio" : null, p.spaceName, p.when ? dayLabel(p.when, p.tz) : null].filter(Boolean).join(" · ")}</span>
+                            <span className="mt-0.5 block truncate text-[11px] text-stone-500">{[modoLabel(p.mode), p.leitura, p.origem === "zernio" ? "Zernio" : null, p.spaceName, p.when ? dayLabel(p.when, p.tz) : null].filter(Boolean).join(" · ")}</span>
                           </span>
                         </span>
                       </th>
