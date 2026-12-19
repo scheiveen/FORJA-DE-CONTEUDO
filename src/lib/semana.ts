@@ -77,5 +77,5 @@ export function stageTone(stage: string, adjustment: boolean) {
   );
 }
 
-export const FORMAT_ICON: Record<string, string> = { reel: "▶", carrossel: "▦", short: "▮", story: "◔" };
+export const FORMAT_ICON: Record<string, string> = { reel: "▶", carrossel: "▦", post: "▣", short: "▮", story: "◔" };
 export const MODE_ICON: Record<string, string> = { feed: "●", trial: "◐" };

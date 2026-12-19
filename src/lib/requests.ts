@@ -6,6 +6,7 @@ import { parseScheduled } from "./pieces";
 export const TIPOS = [
   { value: "reel_noticia", label: "Reel notícia" },
   { value: "carrossel", label: "Carrossel" },
+  { value: "post", label: "Post" },
   { value: "3d", label: "3D" },
   { value: "react", label: "React" },
   { value: "copy", label: "Copy" },

@@ -65,6 +65,7 @@ export function PieceForm({ spaces, initial }: { spaces: SpaceOption[]; initial:
           <select id="format" name="format" defaultValue={initial.format} className={inputCls}>
             <option value="reel">Reel</option>
             <option value="carrossel">Carrossel</option>
+            <option value="post">Post</option>
             <option value="short">Short</option>
             <option value="story">Story</option>
           </select>

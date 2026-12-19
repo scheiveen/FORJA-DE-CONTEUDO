@@ -48,6 +48,7 @@ describe("parseIdeiasQuery", () => {
 describe("ideia → pedido", () => {
   it("mapeia o formato para o tipo do pedido", () => {
     expect(tipoFromFormato("Carrossel 5 slides")).toBe("carrossel");
+    expect(tipoFromFormato("Post imagem única")).toBe("post");
     expect(tipoFromFormato("Reel")).toBe("reel_noticia");
     expect(tipoFromFormato("vídeo 3D")).toBe("3d");
     expect(tipoFromFormato("React")).toBe("react");

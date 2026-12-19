@@ -225,7 +225,7 @@ curl -s -H "$H" "$B/api/hermes/requests?status=na_fila"
 # {"requests":[{"id","workspace_id","tipo","titulo","briefing","links":[],"anexos":[],"anexos_urls":[],"horario_desejado","prioridade","status","piece_ids":[],"space":{"slug","name","timezone"},"messages":[{"autor","texto","created_at"}]}]}
 ```
 
-`tipo`: `reel_noticia|carrossel|3d|react|copy|outro`. `prioridade`: `normal|urgente`. `status`: `na_fila → em_producao → aguardando_erick ⇄ em_producao → concluido` (ou `cancelado`). Quando o Erick responde um pedido em `aguardando_erick`, ele volta sozinho para `em_producao`.
+`tipo`: `reel_noticia|carrossel|post|3d|react|copy|outro`. `prioridade`: `normal|urgente`. `status`: `na_fila → em_producao → aguardando_erick ⇄ em_producao → concluido` (ou `cancelado`). Quando o Erick responde um pedido em `aguardando_erick`, ele volta sozinho para `em_producao`.
 
 ### Mudar status do pedido — `POST /api/hermes/requests/:id/status`
 

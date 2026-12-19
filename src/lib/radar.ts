@@ -87,6 +87,7 @@ export function parseIdeiasQuery(params: URLSearchParams): Result<{ status: Idei
 export function tipoFromFormato(formato: string): Tipo {
   const f = formato.toLowerCase();
   if (f.includes("carrossel") || f.includes("carousel")) return "carrossel";
+  if (/\bpost\b|imagem [úu]nica|foto/.test(f)) return "post";
   if (f.includes("3d")) return "3d";
   if (f.includes("react")) return "react";
   if (f.includes("copy") || f.includes("legenda") || f.includes("texto")) return "copy";
